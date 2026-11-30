@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sidereal_sky/main.dart';
+import 'package:sidereal_sky/services/planet_service.dart';
 
 import 'jpl_fixture.dart';
 
@@ -16,7 +18,7 @@ Future<void> pumpApp(WidgetTester tester, http.Client client) async {
   addTearDown(tester.view.reset);
   await http.runWithClient(() async {
     await tester.pumpWidget(const AstroDataApp());
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump();
   }, () => client);
 }
@@ -54,7 +56,7 @@ void main() {
     online = true;
     await http.runWithClient(() async {
       await tester.tap(find.text('Reload the sky').first);
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
       await tester.pump();
     }, () => client);
 
@@ -76,4 +78,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('The wobble that moved the stars'), findsOneWidget);
   });
+
+  group('planets today', () {
+    // Each body gets a distinct tropical longitude so we can check signs.
+    // Sidereal = tropical - ~24.2°, so 100° tropical -> ~75.8° -> Gemini.
+    const tropical = {
+      '10': 244.0, '301': 340.0, // Sun, Moon
+      '199': 100.0, '299': 130.0, '499': 160.0, '599': 190.0,
+      '699': 220.0, '799': 250.0, '899': 280.0, '999': 310.0,
+    };
+
+    http.Response respond(http.Request request) {
+      final lon = tropical[request.url.queryParameters['COMMAND']]!;
+      final rad = lon * math.pi / 180;
+      return http.Response(jplVectorResponse(x: 1e8 * math.cos(rad), y: 1e8 * math.sin(rad)), 200);
+    }
+
+    testWidgets('loads all eight planets and saves them for the day', (tester) async {
+      final commands = <String>[];
+      await pumpApp(tester, MockClient((request) async {
+        commands.add(request.url.queryParameters['COMMAND']!);
+        return respond(request);
+      }));
+
+      for (final name in planetCommands.keys) {
+        expect(find.textContaining(name, findRichText: true), findsWidgets, reason: name);
+      }
+      expect(find.text('The planets today'), findsOneWidget);
+      // Mercury at 100° tropical is sidereal Gemini.
+      expect(find.text('Gemini'), findsOneWidget);
+      expect(commands.where((c) => planetCommands.containsValue(c)), hasLength(8));
+
+      final saved = await PlanetService.loadToday(DateTime.now());
+      expect(saved, isNotNull);
+      expect(saved!.keys, containsAll(planetCommands.keys));
+    });
+
+    testWidgets('uses saved positions instead of asking NASA again the same day', (tester) async {
+      await PlanetService.saveToday(DateTime.now(), {
+        for (final name in planetCommands.keys) name: 75.0, // Gemini
+      });
+
+      final commands = <String>[];
+      await pumpApp(tester, MockClient((request) async {
+        commands.add(request.url.queryParameters['COMMAND']!);
+        return respond(request);
+      }));
+
+      expect(commands, unorderedEquals(['10', '301']), reason: 'only Sun and Moon are fetched live');
+      expect(find.text('Gemini'), findsNWidgets(8));
+    });
+
+    testWidgets("ignores yesterday's saved positions", (tester) async {
+      await PlanetService.saveToday(DateTime.now().subtract(const Duration(days: 1)), {
+        for (final name in planetCommands.keys) name: 75.0,
+      });
+      final commands = <String>[];
+      await pumpApp(tester, MockClient((request) async {
+        commands.add(request.url.queryParameters['COMMAND']!);
+        return respond(request);
+      }));
+      expect(commands.where((c) => planetCommands.containsValue(c)), hasLength(8));
+    });
+
+    testWidgets('a planet NASA cannot return shows as unavailable, not a fake sign', (tester) async {
+      await pumpApp(tester, MockClient((request) async {
+        if (request.url.queryParameters['COMMAND'] == '999') {
+          return http.Response('Service Unavailable', 503);
+        }
+        return respond(request);
+      }));
+
+      expect(find.text('Unavailable'), findsOneWidget);
+      // Incomplete sets are not saved, so tomorrow (or a retry) tries again.
+      expect(await PlanetService.loadToday(DateTime.now()), isNull);
+    });
+  });
 }
+

@@ -11,6 +11,7 @@ Originally prototyped for the [RevenueCat Shipathon](https://shipathon.revenueca
 ## What it does
 
 - **Daily sky screen**: real-time sidereal Sun and Moon positions, sign glyphs, and current moon phase, pulled live from the NASA JPL Horizons API
+- **The planets today**: Mercury through Pluto below the Sun and Moon, each with its sidereal sign; loaded one at a time and saved once per day to keep NASA requests low
 - **Offline view**: if NASA can't be reached, a "Reload the sky" button plus a short explainer of what sidereal astrology is
 - **What is sidereal?**: the same explainer, one tap away from the daily screen
 - **Birth chart (free)**: enter your birth date and time to get your sidereal natal chart: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, and Pluto

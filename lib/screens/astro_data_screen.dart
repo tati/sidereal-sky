@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/astro_service.dart';
 import '../services/birth_info_service.dart';
+import '../services/planet_service.dart';
 import '../utils/astro_utils.dart';
 import '../widgets/moon_phase_widget.dart';
 import '../theme/delphi_text_styles.dart';
@@ -35,6 +36,11 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
   String _moonSiderealDisplay = "";
   String _moonSignName = "";
   bool _hasChart = false;
+
+  // Mercury through Pluto: sidereal longitudes, filled in one at a time.
+  final Map<String, double> _planetLons = {};
+  final Set<String> _planetsFailed = {};
+  int _planetLoadId = 0;
 
   Future<void> _fetchData() async {
     if (mounted) setState(() => _status = _SkyStatus.loading);
@@ -90,6 +96,7 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
         _moonSiderealDisplay = '${siderealMoonLon.toStringAsFixed(4)}°';
         _moonSignName = moonSign;
       });
+      _loadPlanets();
     } catch (e) {
       log('Error during Fetch: $e');
       if (mounted) setState(() => _status = _SkyStatus.error);
@@ -102,6 +109,48 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
     WidgetsBinding.instance.addObserver(this);
     _fetchData();
     _checkChart();
+  }
+
+  /// Loads Mercury through Pluto. Uses today's saved positions if we have
+  /// them; otherwise asks NASA one planet at a time so each one appears as it
+  /// arrives, then saves the full set for the rest of the day.
+  Future<void> _loadPlanets() async {
+    final loadId = ++_planetLoadId;
+    final now = DateTime.now();
+
+    final cached = await PlanetService.loadToday(now);
+    if (!mounted || loadId != _planetLoadId) return;
+    if (cached != null) {
+      setState(() {
+        _planetsFailed.clear();
+        _planetLons
+          ..clear()
+          ..addAll(cached);
+      });
+      return;
+    }
+
+    setState(() {
+      _planetsFailed.clear();
+      _planetLons.clear();
+    });
+
+    final utc = now.toUtc();
+    for (final entry in planetCommands.entries) {
+      final lon = await PlanetService.fetchSiderealLongitude(entry.value, utc);
+      if (!mounted || loadId != _planetLoadId) return;
+      setState(() {
+        if (lon != null) {
+          _planetLons[entry.key] = lon;
+        } else {
+          _planetsFailed.add(entry.key);
+        }
+      });
+    }
+
+    if (_planetLons.length == planetCommands.length) {
+      await PlanetService.saveToday(now, Map.of(_planetLons));
+    }
   }
 
   @override
@@ -145,9 +194,17 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
       children: [
         Text(label, style: delphiUtilityStyle.copyWith(color: Colors.white.withOpacity(0.8))),
         const SizedBox(height: 8),
-        Container(
-          width: 100,
-          height: 100,
+        _glyphCircle(sign, 100),
+      ],
+    );
+  }
+
+  /// The dark circle with a glowing gold sign glyph, at any size.
+  Widget _glyphCircle(String sign, double size) {
+    final double inner = size * 0.64;
+    return Container(
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: const Color(0xFF080010),
             shape: BoxShape.circle,
@@ -155,14 +212,14 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
           ),
           child: Center(
             child: Container(
-              width: 64,
-              height: 64,
+              width: inner,
+              height: inner,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: const Color(0xFFDBA54A).withOpacity(0.55), blurRadius: 18, spreadRadius: 3)],
+                boxShadow: [BoxShadow(color: const Color(0xFFDBA54A).withOpacity(0.55), blurRadius: size * 0.18, spreadRadius: size * 0.03)],
               ),
               child: Padding(
-                padding: const EdgeInsets.all(10),
+                padding: EdgeInsets.all(size * 0.1),
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -184,6 +241,73 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
               ),
             ),
           ),
+        );
+  }
+
+  /// One planet in the "planets today" grid: symbol and name, its sign glyph
+  /// (or a spinner while it loads), and its sidereal sign and degree.
+  Widget _planetTile(String name) {
+    final double? lon = _planetLons[name];
+    final bool failed = _planetsFailed.contains(name);
+    const double size = 76;
+
+    Widget circle;
+    if (lon != null) {
+      circle = _glyphCircle(getAstrologySign(lon), size);
+    } else {
+      circle = Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: Color(0xFF080010), shape: BoxShape.circle),
+        child: Center(
+          child: failed
+              ? Text('–', style: delphiBodyStyle.copyWith(color: Colors.white38))
+              : const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: _gold, strokeWidth: 1.5)),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 108,
+      child: Column(
+        children: [
+          Text.rich(
+            TextSpan(children: [
+              // \uFE0E asks iOS for the plain text symbol, not a colored emoji.
+              TextSpan(text: '${planetSymbols[name]}\uFE0E ', style: delphiBodyStyle.copyWith(fontSize: 15, color: _gold)),
+              TextSpan(text: name, style: delphiUtilityStyle.copyWith(fontSize: 17, color: Colors.white.withOpacity(0.8))),
+            ]),
+            maxLines: 1,
+          ),
+          const SizedBox(height: 8),
+          circle,
+          const SizedBox(height: 8),
+          Text(
+            lon != null ? getAstrologySign(lon) : (failed ? 'Unavailable' : ' '),
+            style: delphiBodyStyle.copyWith(fontSize: 13, color: lon != null ? Colors.white : Colors.white38),
+          ),
+          if (lon != null)
+            Text(
+              '${(lon % 30).toStringAsFixed(1)}°',
+              style: delphiBodyStyle.copyWith(fontSize: 11, color: Colors.white38),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _planetsSection() {
+    return Column(
+      children: [
+        Text('The planets today', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 18)),
+        const SizedBox(height: 6),
+        Container(height: 2, width: 160, color: const Color(0xFF4A148C)),
+        const SizedBox(height: 24),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 24,
+          children: [for (final name in planetCommands.keys) _planetTile(name)],
         ),
       ],
     );
@@ -347,6 +471,8 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
               _signCircle("🌙 Moon", getAstrologySign(_siderealLongitude)),
             ],
           ),
+          const SizedBox(height: 48),
+          _planetsSection(),
         ],
         const SizedBox(height: 28),
         _textButton('What is sidereal?', () {

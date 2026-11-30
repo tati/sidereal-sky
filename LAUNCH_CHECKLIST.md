@@ -89,6 +89,9 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## V2 ideas
 
+- ✅ "The planets today" on the main screen (Mercury–Pluto, saved once per day)
+- ⬜ Tap a planet to see a short blurb about what it means
+
 - Calculate Sun and Moon positions on the phone (standard astronomy formulas) so the app never depends on NASA being up; NASA becomes a cross-check
 - Before charging money, confirm JPL Horizons' terms of use for commercial apps
 
