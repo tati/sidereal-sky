@@ -36,6 +36,35 @@ void main() {
     expect(find.text('☀️ Sun'), findsNothing);
   });
 
+  testWidgets('stays centered while the sky is still loading', (tester) async {
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final client = MockClient((request) async {
+      await Future<void>.delayed(const Duration(milliseconds: 100)); // fake network latency
+      final isMoon = request.url.queryParameters['COMMAND'] == '301';
+      return http.Response(jplVectorResponse(x: isMoon ? -1e5 : 1e8, y: 0), 200);
+    });
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const AstroDataApp());
+      await tester.pump(); // first frame: still loading
+
+      expect(find.text('Reading the sky...'), findsOneWidget);
+      const screenCenter = 1179 / 3 / 2;
+      expect(tester.getCenter(find.text('Sidereal Sky')).dx, closeTo(screenCenter, 1));
+      expect(tester.getCenter(find.text('Reading the sky...')).dx, closeTo(screenCenter, 1));
+      // The chart button sits at the top right, not drifting toward the middle.
+      expect(tester.getTopRight(find.text('✦ Chart')).dx, greaterThan(1179 / 3 - 40));
+
+      // Let all requests (Sun, Moon, 8 planets) finish so no timers are left pending.
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(find.text('Reading the sky...'), findsNothing);
+    }, () => client);
+  });
+
   testWidgets('shows the offline view when NASA returns a server error', (tester) async {
     await pumpApp(tester, MockClient((_) async => http.Response('Service Unavailable', 503)));
     expect(find.text('The sky is out of reach'), findsOneWidget);

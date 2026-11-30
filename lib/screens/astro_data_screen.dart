@@ -27,13 +27,16 @@ class AstroDataScreen extends StatefulWidget {
 }
 
 class _AstroDataScreenState extends State<AstroDataScreen>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   // "Scroll for the planets" hint: bobs gently until the person scrolls.
   final ScrollController _scroll = ScrollController();
   final GlobalKey _planetsKey = GlobalKey();
   late final AnimationController _bob =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   bool _hasScrolled = false;
+  // Slow "breathing" glow on the placeholder moon while the sky loads.
+  late final AnimationController _breath =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
 
   _SkyStatus _status = _SkyStatus.loading;
   DateTime? _lastFetched;
@@ -52,6 +55,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
 
   Future<void> _fetchData() async {
     if (mounted) setState(() => _status = _SkyStatus.loading);
+    if (!_breath.isAnimating) _breath.repeat(reverse: true);
     try {
       final DateTime now = DateTime.now().toUtc();
       final DateTime start = now.subtract(const Duration(minutes: 1));
@@ -94,6 +98,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
       final String sunSign = getAstrologySign(siderealSunLon);
 
       if (!mounted) return;
+      _breath.stop();
       setState(() {
         _status = _SkyStatus.ready;
         _lastFetched = DateTime.now();
@@ -107,6 +112,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
       _loadPlanets();
     } catch (e) {
       log('Error during Fetch: $e');
+      _breath.stop();
       if (mounted) setState(() => _status = _SkyStatus.error);
     }
   }
@@ -186,6 +192,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     _bob.dispose();
+    _breath.dispose();
     super.dispose();
   }
 
@@ -225,6 +232,38 @@ class _AstroDataScreenState extends State<AstroDataScreen>
         Text(label, style: delphiUtilityStyle.copyWith(color: Colors.white.withOpacity(0.8))),
         const SizedBox(height: 8),
         _glyphCircle(sign, 100),
+      ],
+    );
+  }
+
+  /// Rebuilds [builder] with a 0→1→0 "breath" value while the sky loads
+  /// (held steady when Reduce Motion is on).
+  Widget _breathing(Widget Function(double t) builder) {
+    if (MediaQuery.of(context).disableAnimations) return builder(0.5);
+    return AnimatedBuilder(
+      animation: _breath,
+      builder: (context, _) => builder(Curves.easeInOut.transform(_breath.value)),
+    );
+  }
+
+  /// An empty sign circle shown while the Sun and Moon load, so the layout
+  /// doesn't jump when the real glyphs arrive.
+  Widget _placeholderCircle(String label) {
+    return Column(
+      children: [
+        Text(label, style: delphiUtilityStyle.copyWith(color: Colors.white.withOpacity(0.5))),
+        const SizedBox(height: 8),
+        _breathing(
+          (t) => Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              color: const Color(0xFF080010),
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: _gold.withOpacity(0.04 + 0.08 * t), blurRadius: 18, spreadRadius: 2)],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -410,6 +449,8 @@ class _AstroDataScreenState extends State<AstroDataScreen>
       backgroundColor: _background,
       body: SafeArea(
         child: Stack(
+          // Fill the screen so content stays centered even while loading.
+          fit: StackFit.expand,
           children: [
             RefreshIndicator(
               color: _gold,
@@ -501,7 +542,20 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                     ),
                     child: MoonPhaseWidget(moonPhase: _currentMoonPhase),
                   )
-                : const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(color: _gold, strokeWidth: 2)),
+                : _breathing(
+                    (t) => Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: _gold.withOpacity(0.15 + 0.25 * t), blurRadius: 28, spreadRadius: 4)],
+                      ),
+                      child: Opacity(
+                        opacity: 0.25 + 0.25 * t,
+                        child: const MoonPhaseWidget(moonPhase: 'Full Moon'),
+                      ),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 40),
@@ -558,6 +612,16 @@ class _AstroDataScreenState extends State<AstroDataScreen>
             ),
           ],
         ),
+        if (!ready) ...[
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _placeholderCircle("☀️ Sun"),
+              _placeholderCircle("🌙 Moon"),
+            ],
+          ),
+        ],
         if (ready) ...[
           const SizedBox(height: 24),
           // Sun and Moon sign glyphs (Image assets, not text)
