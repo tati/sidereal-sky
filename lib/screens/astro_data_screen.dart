@@ -26,7 +26,15 @@ class AstroDataScreen extends StatefulWidget {
   State<AstroDataScreen> createState() => _AstroDataScreenState();
 }
 
-class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingObserver {
+class _AstroDataScreenState extends State<AstroDataScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  // "Scroll for the planets" hint: bobs gently until the person scrolls.
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _planetsKey = GlobalKey();
+  late final AnimationController _bob =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  bool _hasScrolled = false;
+
   _SkyStatus _status = _SkyStatus.loading;
   DateTime? _lastFetched;
   String _currentMoonPhase = "";
@@ -107,8 +115,28 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scroll.addListener(_onScroll);
+    _bob.repeat(reverse: true);
     _fetchData();
     _checkChart();
+  }
+
+  void _onScroll() {
+    if (!_hasScrolled && _scroll.offset > 40) {
+      _bob.stop();
+      setState(() => _hasScrolled = true);
+    }
+  }
+
+  void _scrollToPlanets() {
+    final target = _planetsKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.05,
+    );
   }
 
   /// Loads Mercury through Pluto. Uses today's saved positions if we have
@@ -156,6 +184,8 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
+    _bob.dispose();
     super.dispose();
   }
 
@@ -296,8 +326,68 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
     );
   }
 
+  /// Small "The planets" label with a bobbing arrow, shown at the bottom of
+  /// the screen until the person scrolls. Tapping it scrolls to the planets.
+  Widget _scrollHint() {
+    final bool visible = _status == _SkyStatus.ready && !_hasScrolled;
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: const Duration(milliseconds: 400),
+        // Content fades into the background behind the hint so it stays legible.
+        child: Container(
+          height: 84,
+          alignment: Alignment.bottomCenter,
+          padding: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_background.withOpacity(0), _background.withOpacity(0.95), _background],
+              stops: const [0, 0.55, 1],
+            ),
+          ),
+          child: Semantics(
+            key: const Key('scroll-hint'),
+            button: true,
+            label: 'Scroll to the planets',
+            child: GestureDetector(
+              onTap: _scrollToPlanets,
+              child: AnimatedBuilder(
+                animation: _bob,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, reduceMotion ? 0 : 6 * Curves.easeInOut.transform(_bob.value)),
+                  child: child,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                  decoration: BoxDecoration(
+                    color: _background,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _gold.withOpacity(0.35)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('The planets', style: delphiBodyItalicStyle.copyWith(fontSize: 13, color: _gold)),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.keyboard_arrow_down, color: _gold, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _planetsSection() {
     return Column(
+      key: _planetsKey,
       children: [
         Text('The planets today', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 18)),
         const SizedBox(height: 6),
@@ -326,6 +416,7 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
               backgroundColor: _background,
               onRefresh: _fetchData,
               child: SingleChildScrollView(
+                controller: _scroll,
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.vertical),
@@ -349,6 +440,12 @@ class _AstroDataScreenState extends State<AstroDataScreen> with WidgetsBindingOb
               top: 12,
               right: 12,
               child: _chartButton(),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _scrollHint(),
             ),
           ],
         ),

@@ -153,6 +153,32 @@ void main() {
       // Incomplete sets are not saved, so tomorrow (or a retry) tries again.
       expect(await PlanetService.loadToday(DateTime.now()), isNull);
     });
+
+    testWidgets('a "The planets" hint scrolls down to the planets and then fades away', (tester) async {
+      await pumpApp(tester, MockClient((request) async => respond(request)));
+
+      final hint = find.byKey(const Key('scroll-hint'));
+      expect(hint, findsOneWidget);
+      double hintOpacity() => tester
+          .widget<AnimatedOpacity>(find.ancestor(of: hint, matching: find.byType(AnimatedOpacity)).first)
+          .opacity;
+      expect(hintOpacity(), 1);
+
+      final planetsTitle = find.text('The planets today');
+      final before = tester.getTopLeft(planetsTitle).dy;
+      await tester.tap(hint);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(tester.getTopLeft(planetsTitle).dy, lessThan(before), reason: 'scrolled toward the planets');
+      expect(hintOpacity(), 0);
+    });
+
+    testWidgets('no scroll hint on the offline screen', (tester) async {
+      await pumpApp(tester, MockClient((_) async => throw http.ClientException('offline')));
+      final opacity = tester.widget<AnimatedOpacity>(
+          find.ancestor(of: find.byKey(const Key('scroll-hint')), matching: find.byType(AnimatedOpacity)).first);
+      expect(opacity.opacity, 0);
+    });
   });
 }
-
