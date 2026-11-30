@@ -36,7 +36,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Ran in the iOS Simulator (iPhone 16 Plus): daily sky and birth chart both work with live NASA data
 - ✅ Git author set to `tati` so commits link to GitHub
 - ⬜ Open `ios/Runner.xcworkspace` in Xcode → Runner → Signing & Capabilities → confirm Team and "Automatically manage signing"
-- ⬜ **Quick test (next step):** plug in your iPhone (Developer Mode on) → `flutter run --release`
+- ✅ **Running on your real iPhone** (Nov 30): paired in Xcode, Developer Mode on, accepted the updated Apple Developer agreement, freed Mac disk space
+- ✅ AM/PM toggle in the time picker changed from teal to gold
 - ⬜ **Real test:** archive → upload to App Store Connect → install with TestFlight (see Phase 3 for the app record)
 - ⬜ Live with it for about a week. Things to try:
   - ⬜ Normal open: Sun, Moon, and phase load
@@ -73,6 +74,10 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## Later cleanup
 
+- ⬜ "What is sidereal?" link and Privacy Policy are below the fold on the daily screen; consider making them more visible
+- ⬜ Mac disk is nearly full (14 GB free). Free more space before a big Xcode update.
+- ⬜ Turn off "Automatically sync when this iPhone is connected" in Finder
+
 - ⬜ CocoaPods "base configuration" warning for Profile builds (harmless; could finish the move to Swift Package Manager with `pod deintegrate`)
 
 ## Known limitations (fine for V1, revisit later)
@@ -83,6 +88,9 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - No offline caching of today's sky; it needs a connection each time.
 
 ## V2 ideas
+
+- Calculate Sun and Moon positions on the phone (standard astronomy formulas) so the app never depends on NASA being up; NASA becomes a cross-check
+- Before charging money, confirm JPL Horizons' terms of use for commercial apps
 
 - $0.99/month subscription via RevenueCat (start from `archive/revenuecat-paywall`)
 - Rising sign (`calculateRisingSign` already exists in `astro_utils.dart`; needs birth location)

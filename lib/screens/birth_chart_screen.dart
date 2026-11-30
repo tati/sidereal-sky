@@ -54,6 +54,23 @@ const _moonSignText = {
   'Pisces': 'Your emotions blend easily with others\' feelings, you can lose track of where theirs end and yours begin. You absorb moods from the people and environments around you, which makes you deeply empathetic but also easily drained. Alone time isn\'t optional for you, it\'s how you recover your own emotional center.',
 };
 
+// Date/time picker colors. ColorScheme.dark() defaults its secondary and
+// tertiary colors to a bright teal, which the AM/PM toggle uses, so pin
+// every accent to the app's gold.
+final ThemeData _pickerTheme = ThemeData.dark().copyWith(
+  colorScheme: const ColorScheme.dark(
+    primary: _gold,
+    onPrimary: _background,
+    secondary: _gold,
+    onSecondary: _background,
+    tertiary: _gold,
+    onTertiary: _background,
+    tertiaryContainer: Color(0xFF5A3A2A),
+    onTertiaryContainer: _gold,
+    surface: _purple,
+  ),
+);
+
 Widget _privacyLink() {
   return GestureDetector(
     onTap: () => launchUrl(Uri.parse('https://www.delphicollective.org/sidereal-sky')),
@@ -160,9 +177,7 @@ class _BirthFormViewState extends State<_BirthFormView> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       builder: (context, child) => Theme(
-        data: ThemeData.dark().copyWith(
-          colorScheme: const ColorScheme.dark(primary: _gold, surface: _purple),
-        ),
+        data: _pickerTheme,
         child: child!,
       ),
     );
@@ -174,9 +189,7 @@ class _BirthFormViewState extends State<_BirthFormView> {
       context: context,
       initialTime: const TimeOfDay(hour: 12, minute: 0),
       builder: (context, child) => Theme(
-        data: ThemeData.dark().copyWith(
-          colorScheme: const ColorScheme.dark(primary: _gold, surface: _purple),
-        ),
+        data: _pickerTheme,
         child: child!,
       ),
     );
