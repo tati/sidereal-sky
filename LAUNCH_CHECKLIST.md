@@ -109,6 +109,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
   - the Moon drawn the way it looks from your hemisphere (mirrored in the Southern Hemisphere), on the home screen and on birth charts
   - possibly moonrise/moonset times
   The home screen's Sun, Moon, and planet signs, and the Moon phase, don't need a location: they're the same everywhere at the same moment, and "now" already comes from the phone's clock.
+  - Opt-in wording: *"Add your city to see what's rising where you are right now. Everything else works without it."*, with a **Not now** button that leaves it empty.
+- Optional birth city (maybe later; V1 keeps it required). If skipped, fall back to the phone's time zone, hide the Rising sign, and say so honestly: *"Skipped your birth city? We'll use your phone's time zone instead. Your Rising sign won't be shown, and if you were born in a different time zone your Moon may be slightly off."*
 
 - ✅ "The planets today" on the main screen (Mercury–Pluto, saved once per day)
 - ⬜ Tap a planet to see a short blurb about what it means
