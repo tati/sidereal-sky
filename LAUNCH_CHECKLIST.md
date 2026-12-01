@@ -33,7 +33,9 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 - ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (Apple Maps city search + "I don't know my birth time"; 2 open questions)
 - ⬜ Fix `calculateRisingSign` (currently returns the opposite sign) and test against reference charts
-- ⬜ Add the birth-city paragraph to the privacy policy before publishing it
+- ✅ Privacy policy updated for birth city (Apple Maps search, no GPS) and unknown birth time (Dec 1)
+- ⬜ Fill in the two placeholders in the privacy policy: [PROVIDER] (email provider) and [WITHIN 12 MONTHS] (how long support emails are kept)
+- ⬜ Publish the policy on the website **when the birth-city version of the app ships** (it describes features not built yet)
 
 ## Phase 2: On your Mac → your iPhone (👩)
 
