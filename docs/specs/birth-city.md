@@ -14,23 +14,27 @@
 ## Non-goals (later)
 
 - Houses (whole sign, Placidus, …)
-- "I don't know my birth time" mode
 - Topocentric Moon (parallax correction under ~1°; astrology charts normally use geocentric positions)
 - Changing the daily sky screen. Planet signs are the same from anywhere on Earth, so the main screen doesn't need location.
 
 ---
 
-## Key decision: city search, not GPS
+## Key decision: Apple Maps city search, not GPS and not our own list
 
-**Recommendation: don't use the phone's location to pre-fill the city.**
+**Use Apple's built-in Maps search (MapKit) to find the birth city.** This is the same search the Maps app uses:
 
-- Birth city ≠ current city for many people (exactly the travel problem). A GPS default would quietly pre-fill the *wrong* answer.
-- A location permission prompt is the "sketchy" moment people notice, and it puts location data into our App Store privacy answers.
-- Typing three letters of a city name is just as fast.
+- **`MKLocalSearchCompleter`** gives type-ahead suggestions as you type ("Barc…" → "Barcelona, Spain").
+- **`MKLocalSearch`** turns the chosen suggestion into an `MKMapItem`, which includes the place's **coordinates and its time zone** (`MKMapItem.timeZone`, e.g. `Europe/Madrid`). So we don't need a separate coordinates-to-time-zone library.
+- Free, built into iOS, **no API key**, and **no location permission**. Searching for a place by name doesn't need to know where the phone is.
+- No city list to bundle or maintain, and small towns work.
 
-**Instead:** a type-ahead city search over a city list **bundled inside the app**, searched entirely on-device. Nothing is sent anywhere while searching. No permission is needed.
+**Trade-off:** the letters someone types are sent to **Apple's** servers to get suggestions, the same as typing in Apple Maps. They're never sent to us. The privacy policy needs to say so (see Privacy below).
 
-Optional nicety: show the phone's current time zone as a hint ("Your phone is set to America/New_York"). That needs no permission, because the phone's time zone setting isn't location data.
+**How we plug it in:** a small iOS bridge (~100 lines of Swift, a Flutter `MethodChannel`) with two calls: `suggest(query)` and `resolve(suggestion)` returning `{name, region, country, lat, lon, tz}`. The one existing Flutter wrapper ([`native_address_autocomplete`](https://pub.dev/packages/native_address_autocomplete)) is small and unverified, so I'd write our own rather than depend on it. Filter results to cities (`resultTypes = .address`, drop points of interest).
+
+**Not using GPS to pre-fill:** birth city ≠ current city for many people, and a location prompt is the "sketchy" moment.
+
+**Fallback if Apple search is unavailable** (no internet, or mainland China, where MapKit search is limited): show "Couldn't search right now. Try again, or check your connection." The chart can't be made precisely without a place, and NASA would be unreachable offline anyway.
 
 ---
 
@@ -42,11 +46,21 @@ Fields, in order:
 1. **Birth Date** (existing)
 2. **Birth Time** (existing)
 3. **Birth City** (new, required)
-   - Tapping it opens a full-screen search sheet: a text field with results listed as `City, Region, Country`.
-   - Results update as you type. Match on the start of words, accent-insensitive ("sao" finds "São Paulo"), and rank by population.
-   - Info (ⓘ) popup: *"Your birth place tells us which time zone you were born in, so your Moon is placed correctly, and where the horizon was, for your Rising sign. It's saved only on this device."*
-   - Small text under the results: *"Can't find your town? Choose the nearest larger city. It'll be accurate to within a degree or so."*
+   - Tapping it opens a full-screen search sheet: a text field with Apple Maps suggestions listed as `City, Region, Country`, updating as you type.
+   - Info (ⓘ) popup: *"Your birth place tells us which time zone you were born in, so your Moon is placed correctly, and where the horizon was, for your Rising sign. City search uses Apple Maps. Your city is saved only on this device."*
 4. **Calculate My Chart** is enabled once all three are filled in.
+
+### "I don't know my birth time"
+
+- Under Birth Time, a checkbox: **"I don't know my birth time"**. Checking it greys out the time field.
+- **How the chart is calculated:** each body is looked up at the **start and end of the birth day** (00:00 and 23:59 in the birth city's time zone). Horizons can return both moments in one request (`STEP_SIZE` spanning the day), so the number of NASA requests stays the same.
+- **If a body is in the same sign all day** (always true for Mercury through Pluto, almost always for the Sun): show the sign normally. Show the degree as "≈" the midday value.
+- **If it changed sign during the day** (the Moon, on roughly 4 in 10 birthdays; the Sun on sign-change days): show both, e.g. **"Moon in Libra or Scorpio"**, with a note:
+  > *The Moon moved from Libra into Scorpio on your birthday, around 3:40 PM. Born before then? Libra. After? Scorpio. Add your birth time for a precise answer.*
+  The crossover time is estimated by linear interpolation between the two positions. The Moon moves steadily enough over a day for that to be within minutes.
+- **Rising sign:** not shown. In its place: *"Add your birth time to see your Rising sign."*
+- **Sky Signature:** uses the Sun text, plus the Moon text if the Moon sign is known. If it's one of two, show both Moon blurbs under "If your Moon is in Libra… / If your Moon is in Scorpio…". That's a nice nudge to find out.
+- **Moon phase at birth:** use midday. The phase name rarely changes within a day.
 
 ### Chart result (`_BirthChartResultView`)
 
@@ -63,11 +77,12 @@ Anyone who already saved a chart (just you, pre-launch) has no city. On opening 
 
 ## Technical design
 
-### City data
+### City search (iOS bridge)
 
-- **Source:** GeoNames `cities15000` (every city with population ≥ 15,000, roughly 30k cities). It includes coordinates, country, region, and **IANA time zone ID** for each city. License: CC BY 4.0, so we need a credit line in the app ("City data © GeoNames, CC BY 4.0") on the "What is sidereal?" screen or an About section.
-- **Build step:** a one-time script (`tool/build_cities.dart` or Python) trims it to `name, ascii_name, admin1, country, lat, lon, tz, population` and writes a compact gzipped JSON asset (~1–2 MB) to `assets/data/cities.json.gz`. The script is committed so the list can be regenerated.
-- **Loading:** decode in a background isolate the first time the search sheet opens; keep it in memory while the sheet is open.
+- `ios/Runner/CitySearch.swift`: wraps `MKLocalSearchCompleter` (debounced ~250 ms, `resultTypes = .address`) and `MKLocalSearch` (to resolve the chosen completion to an `MKMapItem`).
+- Returns `{name, region, country, lat, lon, tz}`, where `tz` = `mapItem.timeZone?.identifier` (IANA ID). If `timeZone` is missing (rare), fall back to the offline [`lat_lng_to_timezone`](https://pub.dev/packages/lat_lng_to_timezone) package on the coordinates.
+- Dart side: `lib/services/city_search_service.dart` with a `MethodChannel('sidereal_sky/city_search')`. Tests use a fake implementation.
+- Timeouts and errors are handled explicitly: Apple has rejected apps whose search field just hangs.
 
 ### Time zone conversion
 
@@ -99,11 +114,11 @@ Unchanged in shape: still only a UTC date/time and a body ID. The city, coordina
 ## Privacy
 
 - **No location permission.** The app never asks for or reads GPS.
-- **Birth city is stored only on the device**, never transmitted.
-- App Store privacy questionnaire: still **"Data Not Collected."**
+- **City search text goes to Apple** (Apple Maps), never to us. The chosen city is stored only on the device.
+- App Store privacy questionnaire: we expect still **"Data Not Collected"**, since we never receive any data. Double-check Apple's guidance on MapKit when filling it out.
 - **Privacy policy addition** (Section 1, after "Birth date and time"):
 
-  > **Birth city.** If you add a birth city, the App uses it on your device to work out your birth time zone and your Rising sign. Your city is chosen from a list built into the App, so searching for it doesn't send anything over the internet, and your city is never sent to us or to NASA. The App never asks for or uses your device's location.
+  > **Birth city.** If you add a birth city, the App uses it on your device to work out your birth time zone and your Rising sign. City search is provided by Apple Maps: the letters you type are sent to Apple to suggest matching places, as when you search in the Maps app, and are handled under [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). The city you choose is saved only on your device and is never sent to us or to NASA. The App never asks for or uses your device's location.
 
   Also change Section 2's line to: "These requests don't include your name, birth city, account details, or any device identifiers."
 
@@ -111,21 +126,25 @@ Unchanged in shape: still only a UTC date/time and a body ID. The city, coordina
 
 ## Size of the work
 
-About **medium**: roughly 3–4 focused sessions.
+About **medium**: roughly 4–5 focused sessions.
 
 | Piece | Effort |
 |---|---|
-| City data script + bundled asset + GeoNames credit | small |
-| City search sheet (type-ahead, accent-insensitive, ranked) | medium |
+| iOS MapKit search bridge (Swift + MethodChannel) | small–medium |
+| City search sheet UI + error/timeout states | medium |
+| "I don't know my birth time" (day-range lookup, "X or Y" display, crossover time) | medium |
 | Time zone conversion with `timezone` + edge-case notes | small |
 | Fix + test rising sign against reference charts | small–medium |
 | Chart UI: third circle, header line, Rising blurbs (12) | small–medium |
 | Migration for existing saved chart | small |
-| Tests (tz conversion incl. DST, search ranking, ascendant, form flow) | medium |
+| Tests (tz conversion incl. DST, ascendant, unknown-time sign ranges, form flow) | medium |
+
+## Decided
+
+- ✅ Include "I don't know my birth time" in V1: no Rising sign, and a Moon that changed signs that day shows as "X or Y" with the crossover time.
+- ✅ Use a library/service for city search instead of bundling a city list → Apple MapKit search.
 
 ## Open questions
 
-1. **GPS default:** OK to skip it in favor of search? (Recommended.)
-2. **City list size:** cities ≥ 15k population (~30k cities, ~1–2 MB) or ≥ 5k (~50k cities, ~3–4 MB)? The bigger list finds more small towns.
-3. **Rising blurbs:** should I draft the 12 in the same voice as the Sun and Moon ones for you to edit?
-4. **Unknown birth time:** skip for V1, or add a simple "I don't know" that hides Moon degree and Rising? (Suggest later.)
+1. **Rising blurbs:** should I draft the 12 in the same voice as the Sun and Moon ones for you to edit?
+2. **Apple Maps privacy trade-off:** OK that typed search text goes to Apple (never to us)? The fully offline alternative is the bundled city list (~1–2 MB).

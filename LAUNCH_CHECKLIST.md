@@ -31,7 +31,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## Launch blocker: Birth City (🤖 + 👩)
 
-- ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (has 4 open questions for you)
+- ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (Apple Maps city search + "I don't know my birth time"; 2 open questions)
 - ⬜ Fix `calculateRisingSign` (currently returns the opposite sign) and test against reference charts
 - ⬜ Add the birth-city paragraph to the privacy policy before publishing it
 
