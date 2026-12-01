@@ -48,7 +48,7 @@ These requests don't include your name, birth city, location, or any device iden
 
 ## 5. If you email us
 
-If you email us, we'll have your email address and whatever you choose to send. We use it only to reply to you. Our legal basis under GDPR is our legitimate interest in answering your message. Our email provider, [PROVIDER], stores messages on our behalf and may process them in the United States.
+If you email us, we'll have your email address and whatever you choose to send. We use it only to reply to you. Our legal basis under GDPR is our legitimate interest in answering your message. Our email provider, Google Workspace, stores messages on our behalf and may process them in the United States.
 
 We keep your emails only as long as we need them to help you, and we'll delete them whenever you ask.
 

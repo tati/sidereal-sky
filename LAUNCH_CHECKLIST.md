@@ -34,8 +34,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (Apple Maps city search + "I don't know my birth time"; 2 open questions)
 - ⬜ Fix `calculateRisingSign` (currently returns the opposite sign) and test against reference charts
 - ✅ Privacy policy updated for birth city (Apple Maps search, no GPS) and unknown birth time (Dec 1)
-- ⬜ Fill in the privacy policy placeholder: [PROVIDER] (email provider)
-- ⬜ Publish the policy on the website **when the birth-city version of the app ships** (it describes features not built yet)
+- ✅ Privacy policy placeholder filled: email provider is Google Workspace
+- ✅ Published at https://www.delphicollective.org/sidereal-sky (Dec 1), matches `PRIVACY_POLICY.md`. Note: it already describes birth city / Rising / unknown birth time, so build those before submitting.
 
 ## Phase 2: On your Mac → your iPhone (👩)
 
