@@ -58,7 +58,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ Price: Free
 - ⬜ App Privacy questionnaire → **Data Not Collected**
 - ⬜ Age rating questionnaire (should come out 4+)
-- ⬜ Privacy Policy URL: publish the updated `PRIVACY_POLICY.md` at https://www.delphicollective.org/sidereal-sky
+- ⬜ Privacy Policy URL: publish the updated `PRIVACY_POLICY.md` (rewritten Dec 1) at https://www.delphicollective.org/sidereal-sky. The live page still mentions RevenueCat, analytics, and birth location.
 - ⬜ Support URL (can be the same site, with a contact email)
 - ⬜ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them.
 - ⬜ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
