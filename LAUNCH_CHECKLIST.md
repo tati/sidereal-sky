@@ -104,6 +104,12 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## V2 ideas
 
+- Optional "Your location" setting for the home screen (a city picked with the same Apple Maps search, not GPS). It would unlock:
+  - the sign rising where you are right now (the current Ascendant)
+  - the Moon drawn the way it looks from your hemisphere (mirrored in the Southern Hemisphere), on the home screen and on birth charts
+  - possibly moonrise/moonset times
+  The home screen's Sun, Moon, and planet signs, and the Moon phase, don't need a location: they're the same everywhere at the same moment, and "now" already comes from the phone's clock.
+
 - ✅ "The planets today" on the main screen (Mercury–Pluto, saved once per day)
 - ⬜ Tap a planet to see a short blurb about what it means
 
