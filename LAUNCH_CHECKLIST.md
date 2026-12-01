@@ -31,11 +31,19 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## Launch blocker: Birth City (🤖 + 👩)
 
-- ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (Apple Maps city search + "I don't know my birth time"; 2 open questions)
-- ⬜ Fix `calculateRisingSign` (currently returns the opposite sign) and test against reference charts
-- ✅ Privacy policy updated for birth city (Apple Maps search, no GPS) and unknown birth time (Dec 1)
-- ✅ Privacy policy placeholder filled: email provider is Google Workspace
-- ✅ Published at https://www.delphicollective.org/sidereal-sky (Dec 1), matches `PRIVACY_POLICY.md`. Note: it already describes birth city / Rising / unknown birth time, so build those before submitting.
+- ✅ Birth city via Apple Maps search (no GPS, no location permission), spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md)
+- ✅ Birth time converted with the birth city's historical time zone rules (DST gaps/overlaps noted on the chart)
+- ✅ Rising sign: fixed the old formula (it returned the opposite sign); checked against Meeus and a 500-case geometry test
+- ✅ "I don't know my birth time": no Rising; a Moon (or Sun) that changed sign that day shows "X or Y" with the time it changed
+- ✅ Big three on the chart (Sun, Moon, Rising) + 12 Rising blurbs (drafts, edit freely in `birth_chart_screen.dart`)
+- ✅ Older saved charts ask for just the city
+- ✅ Privacy policy updated and published
+- ⬜ **On your Mac:** `git pull` → `flutter pub get` → `flutter run --release`, then test city search on the iPhone (the Swift part couldn't be compiled in the cloud)
+  - ⬜ Search finds your birth city; small towns too
+  - ⬜ Airplane mode in the search → friendly error, no hang
+  - ⬜ Your own chart: compare Sun, Moon, and Rising with a trusted sidereal (Lahiri) calculator
+  - ⬜ "I don't know my birth time" on a date when the Moon changed signs
+- ⬜ Read and edit the 12 Rising blurbs
 
 ## Phase 2: On your Mac → your iPhone (👩)
 

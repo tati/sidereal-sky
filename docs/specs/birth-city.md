@@ -1,6 +1,6 @@
 # Spec: Birth City (accurate Moon + Rising sign)
 
-**Status:** Draft, for V1 (launch blocker)
+**Status:** Built Dec 1, 2026. Needs on-device testing of the Apple Maps bridge.
 **Why:** Without a birth place, the birth time is assumed to be in the time zone the phone is in *today*. For anyone born somewhere else, the chart is calculated for the wrong moment. The Moon moves ~0.5°/hour, so it can land in the wrong sign. Astrology users expect to enter a birth place, and it also unlocks the **Rising sign**, the third of the "big three."
 
 ---

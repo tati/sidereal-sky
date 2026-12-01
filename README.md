@@ -14,14 +14,17 @@ Originally prototyped for the [RevenueCat Shipathon](https://shipathon.revenueca
 - **The planets today**: Mercury through Pluto below the Sun and Moon, each with its sidereal sign; loaded one at a time and saved once per day to keep NASA requests low
 - **Offline view**: if NASA can't be reached, a "Reload the sky" button plus a short explainer of what sidereal astrology is
 - **What is sidereal?**: the same explainer, one tap away from the daily screen
-- **Birth chart (free)**: enter your birth date and time to get your sidereal natal chart: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, and Pluto
-- **Sky Signature**: personalized interpretation text for your sidereal Sun and Moon placements
+- **Birth chart (free)**: birth date, time, and city give your sidereal big three (Sun, Moon, Rising) plus Mercury through Pluto. Birth time is converted with the birth city's historical time zone rules. If you don't know your birth time, the chart shows what it can and notes when the Moon changed sign that day.
+- **Birth city search**: Apple Maps (MapKit) through a small native bridge in `ios/Runner/AppDelegate.swift`. No location permission.
+- **Sky Signature**: interpretation text for your sidereal Sun, Moon, and Rising
 
 ## Tech stack
 
 - **Flutter** (iOS, iPhone only for v1)
 - **NASA JPL Horizons API**: ephemeris data for all planetary positions (15s timeout, graceful offline state)
 - **Lahiri ayanamsa**: standard Vedic sidereal correction applied to all positions
+- **timezone** package: IANA time zone database with historical rules, bundled offline
+- **Rising sign**: computed on the device (Meeus sidereal time + standard Ascendant formula)
 - **SharedPreferences**: local caching of birth chart results (JPL only called once per birth date)
 
 ## Running locally

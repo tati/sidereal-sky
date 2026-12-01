@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/delphi_text_styles.dart';
 import '../services/birth_info_service.dart';
-import '../services/astro_service.dart';
-import '../utils/astro_utils.dart';
+import '../services/chart_service.dart';
+import '../services/models/birth_city.dart';
+import '../services/models/chart_result.dart';
 import '../widgets/moon_phase_widget.dart';
+import 'city_search_sheet.dart';
 
 const _background = Color(0xFF1a0a2e);
 const _gold = Color(0xFFDBA54A);
@@ -71,6 +73,21 @@ final ThemeData _pickerTheme = ThemeData.dark().copyWith(
   ),
 );
 
+const _risingSignText = {
+  'Aries': 'You walk into a room like you\'re already halfway through it. People read you as direct, energetic, and ready to go, sometimes before they\'ve learned your name. First impressions of you are rarely neutral.',
+  'Taurus': 'You come across as calm, steady, and unhurried, the person others relax around. There\'s a grounded, easy confidence in how you carry yourself. People trust you quickly, even if it takes you a while to warm up.',
+  'Gemini': 'You meet the world with curiosity and quick wit. People notice how fast you pick up on things and how easily you start a conversation. You can seem lighter or more restless than you actually feel.',
+  'Cancer': 'Your first impression is soft and approachable; people sense they can trust you with something real. You read a room before you step into it. Underneath the warmth, you\'re careful about who gets close.',
+  'Leo': 'You arrive with presence, even when you\'re not trying to. People notice your warmth, your style, and the way you light up when you\'re engaged. Others often look to you to set the tone.',
+  'Virgo': 'You come across as composed, observant, and quietly capable. People sense that you notice details, and they often come to you for help or advice. You may seem reserved at first, but it\'s attention, not distance.',
+  'Libra': 'You lead with charm and grace. People find you easy to talk to, and you instinctively smooth the edges of a first meeting. Beauty and atmosphere matter to you, and it shows in how you present yourself.',
+  'Scorpio': 'You give off an intensity people feel before they can name it. You tend to observe first and reveal little, which makes you magnetic and a little mysterious. People rarely forget meeting you.',
+  'Sagittarius': 'You come across as open, friendly, and up for anything. Your humor and optimism make first meetings easy. People sense you\'re always looking toward the next idea, place, or adventure.',
+  'Capricorn': 'You present as serious, capable, and older than your years. People assume you have things handled, and they\'re usually right. Your dry humor surprises anyone who takes that first impression at face value.',
+  'Aquarius': 'You come across as a little unconventional, friendly but hard to pin down. People notice your independent streak and your original way of seeing things. You can seem detached at first, but usually you\'re just thinking.',
+  'Pisces': 'Your first impression is gentle, dreamy, and kind. People sense your sensitivity and often open up to you without quite knowing why. You can blend into a room or become its emotional center, depending on the mood.',
+};
+
 Widget _privacyLink() {
   return GestureDetector(
     onTap: () => launchUrl(Uri.parse('https://www.delphicollective.org/sidereal-sky')),
@@ -95,8 +112,9 @@ class BirthChartScreen extends StatefulWidget {
 }
 
 class _BirthChartScreenState extends State<BirthChartScreen> {
-  BirthInfo? _birthInfo;
+  BirthInfo? _info;
   bool _isLoading = true;
+  bool _editing = false;
 
   @override
   void initState() {
@@ -108,10 +126,14 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
     final info = await BirthInfoService.load();
     if (!mounted) return;
     setState(() {
-      _birthInfo = info;
+      _info = info;
       _isLoading = false;
     });
   }
+
+  /// The form shows for new users, while editing, and for charts saved before
+  /// birth city existed (they only need to add a city).
+  bool get _showForm => _editing || _info == null || !_info!.isComplete;
 
   @override
   Widget build(BuildContext context) {
@@ -122,16 +144,19 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white54, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Back',
+          onPressed: () => _editing ? setState(() => _editing = false) : Navigator.of(context).pop(),
         ),
         actions: [
-          if (_birthInfo != null)
+          if (!_isLoading && !_showForm)
             GestureDetector(
-              onTap: () => setState(() => _birthInfo = null),
-              onLongPress: kDebugMode ? () async {
-                await BirthInfoService.clear();
-                setState(() => _birthInfo = null);
-              } : null,
+              onTap: () => setState(() => _editing = true),
+              onLongPress: kDebugMode
+                  ? () async {
+                      await BirthInfoService.clear();
+                      setState(() => _info = null);
+                    }
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text('Edit', style: delphiBodyStyle.copyWith(fontSize: 14, color: Colors.white38)),
@@ -140,15 +165,18 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
         ],
       ),
       body: SafeArea(
-        child: Stack(
-          children: [
-            _isLoading
-                ? const Center(child: CircularProgressIndicator(color: _gold))
-                : _birthInfo == null
-                    ? _BirthFormView(onSaved: (info) => setState(() => _birthInfo = info))
-                    : _BirthChartResultView(birthInfo: _birthInfo!),
-          ],
-        ),
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: _gold))
+            : _showForm
+                ? _BirthFormView(
+                    initial: _info,
+                    needsCity: !_editing && _info != null && !_info!.isComplete,
+                    onSaved: (info) => setState(() {
+                      _info = info;
+                      _editing = false;
+                    }),
+                  )
+                : _BirthChartResultView(key: ValueKey(_info!.fingerprint), info: _info!),
       ),
     );
   }
@@ -157,8 +185,12 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
 // ── Form ──────────────────────────────────────────────────────────────────────
 
 class _BirthFormView extends StatefulWidget {
-  const _BirthFormView({required this.onSaved});
+  const _BirthFormView({required this.onSaved, this.initial, this.needsCity = false});
   final ValueChanged<BirthInfo> onSaved;
+  final BirthInfo? initial;
+
+  /// True for a chart saved before birth city existed.
+  final bool needsCity;
 
   @override
   State<_BirthFormView> createState() => _BirthFormViewState();
@@ -167,19 +199,32 @@ class _BirthFormView extends StatefulWidget {
 class _BirthFormViewState extends State<_BirthFormView> {
   DateTime? _date;
   TimeOfDay? _time;
-  final _locationController = TextEditingController();
+  bool _timeUnknown = false;
+  BirthCity? _city;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final i = widget.initial;
+    if (i != null) {
+      _date = DateTime(i.year, i.month, i.day);
+      if (i.timeKnown) {
+        _time = TimeOfDay(hour: i.hour!, minute: i.minute!);
+      } else {
+        _timeUnknown = true;
+      }
+      _city = i.city;
+    }
+  }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(1990),
+      initialDate: _date ?? DateTime(1990),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
-      builder: (context, child) => Theme(
-        data: _pickerTheme,
-        child: child!,
-      ),
+      builder: (context, child) => Theme(data: _pickerTheme, child: child!),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -187,29 +232,38 @@ class _BirthFormViewState extends State<_BirthFormView> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 12, minute: 0),
-      builder: (context, child) => Theme(
-        data: _pickerTheme,
-        child: child!,
-      ),
+      initialTime: _time ?? const TimeOfDay(hour: 12, minute: 0),
+      builder: (context, child) => Theme(data: _pickerTheme, child: child!),
     );
-    if (picked != null) setState(() => _time = picked);
+    if (picked != null) {
+      setState(() {
+        _time = picked;
+        _timeUnknown = false;
+      });
+    }
   }
+
+  Future<void> _pickCity() async {
+    final city = await CitySearchSheet.show(context);
+    if (city != null && mounted) setState(() => _city = city);
+  }
+
+  bool get _canSave => _date != null && (_time != null || _timeUnknown) && _city != null && !_saving;
 
   Future<void> _save() async {
-    if (_date == null || _time == null) return;
+    if (!_canSave) return;
     setState(() => _saving = true);
-    final dt = DateTime(
-      _date!.year, _date!.month, _date!.day,
-      _time!.hour, _time!.minute,
+    final info = BirthInfo(
+      year: _date!.year,
+      month: _date!.month,
+      day: _date!.day,
+      hour: _timeUnknown ? null : _time!.hour,
+      minute: _timeUnknown ? null : _time!.minute,
+      city: _city,
     );
-    final info = BirthInfo(dateTime: dt, location: _locationController.text.trim());
     await BirthInfoService.save(info);
-    await BirthInfoService.clearChart();
     widget.onSaved(info);
   }
-
-  bool get _canSave => _date != null && _time != null && !_saving;
 
   @override
   Widget build(BuildContext context) {
@@ -223,12 +277,14 @@ class _BirthFormViewState extends State<_BirthFormView> {
           Container(height: 2, width: 220, color: const Color(0xFF4A148C)),
           const SizedBox(height: 8),
           Text(
-            'Enter your birth details to calculate your sidereal positions. Your birth details never leave this device; we only ask NASA for planet positions at that moment.',
-            style: delphiBodyStyle.copyWith(fontSize: 13, color: Colors.white38),
+            widget.needsCity
+                ? 'Add your birth city so we can place your Moon precisely and find your Rising sign.'
+                : 'Enter your birth details to calculate your sidereal chart. Your details are saved only on this device.',
+            style: delphiBodyStyle.copyWith(fontSize: 13, color: widget.needsCity ? _gold : Colors.white38),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 36),
-          _formFieldWithInfo(
+          const SizedBox(height: 32),
+          _formField(
             label: 'Birth Date',
             value: _date != null ? DateFormat('MMMM d, y').format(_date!) : null,
             placeholder: 'Select date',
@@ -236,14 +292,55 @@ class _BirthFormViewState extends State<_BirthFormView> {
             info: 'We need your birth date to show you the position of the stars at the time you were born.',
           ),
           const SizedBox(height: 16),
-          _formFieldWithInfo(
+          _formField(
             label: 'Birth Time',
-            value: _time?.format(context),
+            value: _timeUnknown ? 'Unknown' : _time?.format(context),
             placeholder: 'Select time',
             onTap: _pickTime,
-            info: 'We need your birth time because the Moon moves fast. Knowing the exact time helps us calculate your Moon position accurately.',
+            dimmed: _timeUnknown,
+            info: 'The Moon moves about half a degree an hour, and your Rising sign changes every couple of hours, '
+                'so the exact time matters. If you don\'t know it, we\'ll show what we can from your birth date.',
           ),
-          const SizedBox(height: 48),
+          const SizedBox(height: 4),
+          InkWell(
+            key: const Key('time-unknown'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _timeUnknown = !_timeUnknown),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: _timeUnknown,
+                      activeColor: _gold,
+                      checkColor: _background,
+                      side: const BorderSide(color: Colors.white38),
+                      onChanged: (v) => setState(() => _timeUnknown = v ?? false),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text("I don't know my birth time", style: delphiBodyStyle.copyWith(fontSize: 13, color: Colors.white60)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _formField(
+            label: 'Birth City',
+            value: _city?.displayName,
+            placeholder: 'Search for a city',
+            onTap: _pickCity,
+            highlight: widget.needsCity && _city == null,
+            info: 'Your birth city tells us which time zone you were born in, so your Moon is placed correctly, '
+                'and where the horizon was, for your Rising sign. City search uses Apple Maps. '
+                'Your city is saved only on this device.',
+          ),
+          const SizedBox(height: 40),
           GestureDetector(
             onTap: _canSave ? _save : null,
             child: AnimatedOpacity(
@@ -283,13 +380,20 @@ class _BirthFormViewState extends State<_BirthFormView> {
     );
   }
 
-  Widget _formFieldWithInfo({
+  Widget _formField({
     required String label,
     required String? value,
     required String placeholder,
     required VoidCallback onTap,
     required String info,
+    bool dimmed = false,
+    bool highlight = false,
   }) {
+    final borderColor = highlight
+        ? _gold
+        : value != null && !dimmed
+            ? _gold.withOpacity(0.4)
+            : Colors.white12;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -312,25 +416,27 @@ class _BirthFormViewState extends State<_BirthFormView> {
             decoration: BoxDecoration(
               color: _purple.withOpacity(0.4),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: value != null ? _gold.withOpacity(0.4) : Colors.white12),
+              border: Border.all(color: borderColor),
             ),
             child: Text(
               value ?? placeholder,
-              style: delphiBodyStyle.copyWith(fontSize: 15, color: value != null ? Colors.white : Colors.white24),
+              style: delphiBodyStyle.copyWith(
+                fontSize: 15,
+                color: value == null ? Colors.white24 : (dimmed ? Colors.white38 : Colors.white),
+              ),
             ),
           ),
         ),
       ],
     );
   }
-
 }
 
 // ── Chart Result ──────────────────────────────────────────────────────────────
 
 class _BirthChartResultView extends StatefulWidget {
-  const _BirthChartResultView({required this.birthInfo});
-  final BirthInfo birthInfo;
+  const _BirthChartResultView({super.key, required this.info});
+  final BirthInfo info;
 
   @override
   State<_BirthChartResultView> createState() => _BirthChartResultViewState();
@@ -340,15 +446,11 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
   bool _isLoading = true;
   String? _error;
 
-  String _sunSign = '';
-  String _sunSidereal = '';
-  String _moonSign = '';
-  String _moonSidereal = '';
-  String _moonPhase = '';
-  double _siderealMoonLon = 0;
-  // Planets
-  final Map<String, String> _planetSigns = {};
-  final Map<String, String> _planetDegrees = {};
+  final Map<String, BodyPosition> _bodies = {};
+  BodyPosition? _rising;
+  String? _timeNote;
+
+  BirthInfo get _info => widget.info;
 
   @override
   void initState() {
@@ -357,139 +459,87 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
   }
 
   Future<void> _calculate() async {
-    // Load from cache first — birth positions never change
-    final cached = await BirthInfoService.loadChart();
+    // A finished chart for these exact details is reused: birth positions never change.
+    final cached = await BirthInfoService.loadChart(_info);
+    if (!mounted) return;
     if (cached != null) {
-      if (!mounted) return;
       setState(() {
-        _sunSign = cached.sunSign;
-        _sunSidereal = cached.sunSidereal;
-        _moonSign = cached.moonSign;
-        _moonSidereal = cached.moonSidereal;
-        _moonPhase = cached.moonPhase;
-        _siderealMoonLon = cached.siderealMoonLon;
-        _planetSigns.addAll(cached.planetSigns);
-        _planetDegrees.addAll(cached.planetDegrees);
-        // Ensure Sun/Moon always appear in grid even with older cache
-        _planetSigns['Sun'] ??= cached.sunSign;
-        _planetDegrees['Sun'] ??= cached.sunSidereal;
-        _planetSigns['Moon'] ??= cached.moonSign;
-        _planetDegrees['Moon'] ??= cached.moonSidereal;
+        _bodies
+          ..clear()
+          ..addAll(cached.bodies);
+        _rising = cached.rising;
+        _timeNote = cached.timeNote;
         _isLoading = false;
       });
       return;
     }
 
     try {
-      // Birth time is entered as local wall-clock time. JPL expects UTC, so
-      // convert using this device's time zone rules for that date.
-      final dt = widget.birthInfo.dateTime.toUtc();
-      final start = dt.subtract(const Duration(minutes: 1));
-      final end = dt.add(const Duration(minutes: 1));
-
-      String fmt(DateTime d) => d.toUtc().toIso8601String().split('.').first + 'Z';
-      // Fetch Sun and Moon in parallel — show the chart immediately after
-      final coreResults = await Future.wait([
-        AstroService.fetchAstroData(startDate: fmt(start), endDate: fmt(end), stepSize: '1m', command: '10'),
-        AstroService.fetchAstroData(startDate: fmt(start), endDate: fmt(end), stepSize: '1m', command: '301'),
-      ]);
-
-      final sunData = AstroService.parseAstroData(coreResults[0]);
-      final moonData = AstroService.parseAstroData(coreResults[1]);
-
-      if (sunData.isEmpty || moonData.isEmpty) throw Exception('No data returned');
-
-      final sunLon = sunData[0].longitude;
-      final moonLon = moonData[0].longitude;
-      final ayanamsa = calculateLahiriAyanamsa(dt);
-      final siderealSun = adjustToSidereal(sunLon, ayanamsa);
-      final siderealMoon = adjustToSidereal(moonLon, ayanamsa);
-      final elongation = (moonLon - sunLon + 360) % 360;
-
-      // Show Sun + Moon immediately, stream planets in one by one
+      // The Rising sign is calculated on the device, so it can show right away.
+      _rising = ChartService.risingFor(_info);
+      final chart = await ChartService.calculate(
+        _info,
+        onBody: (name, position) {
+          if (!mounted) return;
+          setState(() {
+            _bodies[name] = position;
+            // Show the chart as soon as the Sun and Moon are in; planets stream in after.
+            if (_bodies.containsKey('Sun') && _bodies.containsKey('Moon')) _isLoading = false;
+          });
+        },
+      );
       if (!mounted) return;
       setState(() {
-        _sunSign = getAstrologySign(siderealSun);
-        _sunSidereal = '${siderealSun.toStringAsFixed(4)}°';
-        _moonSign = getAstrologySign(siderealMoon);
-        _moonSidereal = '${siderealMoon.toStringAsFixed(4)}°';
-        _moonPhase = AstroService.calculateMoonPhase(elongation);
-        _siderealMoonLon = siderealMoon;
-        _planetSigns['Sun'] = getAstrologySign(siderealSun);
-        _planetDegrees['Sun'] = '${siderealSun.toStringAsFixed(2)}°';
-        _planetSigns['Moon'] = getAstrologySign(siderealMoon);
-        _planetDegrees['Moon'] = '${siderealMoon.toStringAsFixed(2)}°';
+        _bodies
+          ..clear()
+          ..addAll(chart.bodies);
+        _rising = chart.rising;
+        _timeNote = chart.timeNote;
         _isLoading = false;
       });
-
-      const planetCommands = {
-        'Mercury': '199',
-        'Venus': '299',
-        'Mars': '499',
-        'Jupiter': '599',
-        'Saturn': '699',
-        'Uranus': '799',
-        'Neptune': '899',
-        'Pluto': '999',
-      };
-
-      final signs = <String, String>{};
-      final degrees = <String, String>{};
-      for (final entry in planetCommands.entries) {
-        final raw = await AstroService.fetchAstroData(startDate: fmt(start), endDate: fmt(end), stepSize: '1m', command: entry.value);
-        final data = AstroService.parseAstroData(raw);
-        if (data.isNotEmpty) {
-          final sidereal = adjustToSidereal(data[0].longitude, ayanamsa);
-          signs[entry.key] = getAstrologySign(sidereal);
-          degrees[entry.key] = '${sidereal.toStringAsFixed(2)}°';
-          if (mounted) setState(() {
-            _planetSigns[entry.key] = signs[entry.key]!;
-            _planetDegrees[entry.key] = degrees[entry.key]!;
-          });
-        }
-      }
-
-      // Save complete chart to cache once all planets are loaded
-      if (signs.length == planetCommands.length) {
-        await BirthInfoService.saveChart(ChartCache(
-          sunSign: _sunSign,
-          sunSidereal: _sunSidereal,
-          moonSign: _moonSign,
-          moonSidereal: _moonSidereal,
-          moonPhase: _moonPhase,
-          siderealMoonLon: _siderealMoonLon,
-          planetSigns: signs,
-          planetDegrees: degrees,
-        ));
+      if (chart.bodies.length == chartBodies.length) {
+        await BirthInfoService.saveChart(_info, chart);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not calculate chart. Check your connection and try again.';
+        _error = e is ChartException ? e.message : 'Could not calculate chart. Check your connection and try again.';
         _isLoading = false;
       });
     }
   }
 
-  String _getSeason(DateTime dt) {
-    final m = dt.month;
-    final d = dt.day;
-    final md = m * 100 + d;
-    if (md >= 320 && md <= 620) return 'Spring';
-    if (md >= 621 && md <= 922) return 'Summer';
-    if (md >= 923 && md <= 1220) return 'Fall';
-    return 'Winter';
+  String _season(DateTime date, {required bool southern}) {
+    final md = date.month * 100 + date.day;
+    String s;
+    if (md >= 320 && md <= 620) {
+      s = 'Spring';
+    } else if (md >= 621 && md <= 922) {
+      s = 'Summer';
+    } else if (md >= 923 && md <= 1220) {
+      s = 'Fall';
+    } else {
+      s = 'Winter';
+    }
+    if (!southern) return s;
+    return const {'Spring': 'Fall', 'Summer': 'Winter', 'Fall': 'Spring', 'Winter': 'Summer'}[s]!;
   }
 
   String _signImagePath(String sign) {
     const base = 'assets/images/Astrology Signs/';
     const signs = {
-      'Aries': 'Aries.png', 'Taurus': 'Taurus.png', 'Gemini': 'Gemini.png',
-      'Cancer': 'Cancer.png', 'Leo': 'Leo.png', 'Virgo': 'Virgo.png',
-      'Libra': 'Libra.png', 'Scorpio': 'Scorpio.png', 'Sagittarius': 'Sagittarius.png',
-      'Capricorn': 'Capricorn.png', 'Aquarius': 'Aquarius.png', 'Pisces': 'Pisces.png',
+      'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+      'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
     };
-    return base + (signs[sign] ?? 'Aries.png');
+    return '$base${signs.contains(sign) ? sign : 'Aries'}.png';
+  }
+
+  /// "The Moon moved from Libra into Scorpio on your birthday, around 3:40 PM. …"
+  String _changeNote(String name, BodyPosition p) {
+    final article = name == 'Sun' || name == 'Moon' ? 'The $name' : name;
+    final when = p.changedAt == null ? '' : ', around ${DateFormat.jm().format(p.changedAt!)}';
+    return '$article moved from ${p.fromSign} into ${p.toSign} on your birthday$when. '
+        'Born before then? ${p.fromSign}. After? ${p.toSign}. Add your birth time for a precise answer.';
   }
 
   @override
@@ -517,7 +567,13 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
               Text(_error!, style: delphiBodyStyle.copyWith(fontSize: 14, color: Colors.white54), textAlign: TextAlign.center),
               const SizedBox(height: 28),
               GestureDetector(
-                onTap: () => setState(() { _error = null; _isLoading = true; _calculate(); }),
+                onTap: () {
+                  setState(() {
+                    _error = null;
+                    _isLoading = true;
+                  });
+                  _calculate();
+                },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
                   decoration: BoxDecoration(
@@ -534,7 +590,18 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
       );
     }
 
-    final birthDt = widget.birthInfo.dateTime;
+    final sun = _bodies['Sun']!;
+    final moon = _bodies['Moon']!;
+    final city = _info.city!;
+    final date = DateTime(_info.year, _info.month, _info.day);
+    final timeLabel = _info.timeKnown
+        ? DateFormat.jm().format(DateTime(2000, 1, 1, _info.hour!, _info.minute!))
+        : 'time unknown';
+    final moonPhase = ChartService.moonPhaseFor(sun, moon);
+    final ambiguous = [
+      for (final name in chartBodies.keys)
+        if (_bodies[name]?.isAmbiguous ?? false) name,
+    ];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 56),
@@ -544,145 +611,211 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
           const SizedBox(height: 4),
           Container(height: 2, width: 180, color: const Color(0xFF4A148C)),
           const SizedBox(height: 6),
-          Text(DateFormat('MMMM d, y').format(birthDt), style: delphiHeaderStyle.copyWith(fontSize: 13, color: Colors.white60)),
-          const SizedBox(height: 12),
-          // Moon / Sun visual row — identical structure so they align
+          Text(
+            '${DateFormat('MMMM d, y').format(date)} · $timeLabel',
+            style: delphiHeaderStyle.copyWith(fontSize: 13, color: Colors.white60),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          Text(city.displayName, style: delphiBodyStyle.copyWith(fontSize: 12, color: Colors.white38), textAlign: TextAlign.center),
+          if (_timeNote != null) ...[
+            const SizedBox(height: 8),
+            Text(_timeNote!, style: delphiBodyItalicStyle.copyWith(fontSize: 11, color: Colors.white38), textAlign: TextAlign.center),
+          ],
+          const SizedBox(height: 16),
+          // The big three: Sun, Moon, Rising
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 90, height: 90,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF080010),
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 56, height: 56,
-                          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: _gold.withOpacity(0.55), blurRadius: 18, spreadRadius: 3)]),
-                          child: MoonPhaseWidget(moonPhase: _moonPhase),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('$_moonPhase Moon\nin $_moonSign', style: delphiBodyStyle.copyWith(fontSize: 13, height: 1.5), textAlign: TextAlign.center),
-                  ],
+                child: _bigThree(
+                  circle: _glyph(sun.sign),
+                  caption: '${_season(date, southern: city.isSouthernHemisphere)} Sun\nin ${sun.signLabel}',
                 ),
               ),
               Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 90, height: 90,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF080010),
-                        shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 56, height: 56,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: _gold.withOpacity(0.55), blurRadius: 18, spreadRadius: 3)],
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Image.asset(
-                              _signImagePath(_sunSign.isEmpty ? 'Aries' : _sunSign),
-                              color: _gold, colorBlendMode: BlendMode.srcIn,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('${_getSeason(birthDt)} Sun\nin $_sunSign', style: delphiBodyStyle.copyWith(fontSize: 13, height: 1.5), textAlign: TextAlign.center),
-                  ],
+                child: _bigThree(
+                  circle: MoonPhaseWidget(moonPhase: moonPhase),
+                  // "Full Moon" and "New Moon" already end in "Moon".
+                  caption: '${moonPhase.endsWith('Moon') ? moonPhase : '$moonPhase Moon'}\nin ${moon.signLabel}',
+                ),
+              ),
+              Expanded(
+                child: _bigThree(
+                  circle: _rising != null
+                      ? _glyph(_rising!.sign)
+                      : Center(child: Text('?', style: delphiLabelStyle.copyWith(fontSize: 28, color: Colors.white24))),
+                  caption: _rising != null
+                      ? '${_rising!.sign}\nRising'
+                      : _info.timeKnown
+                          ? 'Rising\nnot defined this\nclose to the pole'
+                          : 'Rising\nneeds birth time',
+                  dim: _rising == null,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Planets — two-column grid
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            decoration: BoxDecoration(color: _purple.withOpacity(0.6), borderRadius: BorderRadius.circular(20)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Planets', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 14)),
-                const SizedBox(height: 8),
-                Builder(builder: (_) {
-                  // Sun and Moon always first, sourced directly from state
-                  final allEntries = [
-                    if (_sunSign.isNotEmpty) MapEntry('Sun', _sunSign),
-                    if (_moonSign.isNotEmpty) MapEntry('Moon', _moonSign),
-                    ..._planetSigns.entries.where((e) => e.key != 'Sun' && e.key != 'Moon'),
-                  ];
-                  final entries = allEntries;
-                  final left = entries.take((entries.length / 2).ceil()).toList();
-                  final right = entries.skip((entries.length / 2).ceil()).toList();
-                  Widget planetRow(MapEntry<String, String> e) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_planetSymbols[e.key] ?? ''} ${e.key}',
-                          style: delphiBodyStyle.copyWith(fontSize: 12, color: Colors.white70),
-                        ),
-                        Row(children: [
-                          Text(e.key == 'Sun' ? _sunSidereal : e.key == 'Moon' ? _moonSidereal : (_planetDegrees[e.key] ?? ''), style: delphiBodyStyle.copyWith(fontSize: 11, color: Colors.white38)),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${_signSymbols[e.value] ?? ''} ${e.value}',
-                            style: delphiBodyStyle.copyWith(fontSize: 11, color: _gold),
-                          ),
-                        ]),
-                      ],
-                    ),
-                  );
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: left.map(planetRow).toList())),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: right.map(planetRow).toList())),
-                    ],
-                  );
-                }),
-              ],
-            ),
-          ),
-          if (_sunSign.isNotEmpty || _moonSign.isNotEmpty) ...[
+          for (final name in ambiguous.where((n) => n == 'Sun' || n == 'Moon')) ...[
             const SizedBox(height: 12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: _purple.withOpacity(0.35), borderRadius: BorderRadius.circular(16)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Your Sky Signature', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 14)),
-                  const SizedBox(height: 10),
-                  Text(
-                    [
-                      if (_sunSignText[_sunSign] != null) _sunSignText[_sunSign]!,
-                      if (_moonSignText[_moonSign] != null) _moonSignText[_moonSign]!,
-                    ].join(' '),
-                    style: delphiBodyItalicStyle.copyWith(fontSize: 13, color: Colors.white70, height: 1.6),
-                  ),
-                ],
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _purple.withOpacity(0.35),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _gold.withOpacity(0.25)),
+              ),
+              child: Text(
+                _changeNote(name, _bodies[name]!),
+                style: delphiBodyStyle.copyWith(fontSize: 12, color: Colors.white70, height: 1.5),
               ),
             ),
           ],
+          if (!_info.timeKnown) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Without a birth time, positions are shown for midday.',
+              style: delphiBodyItalicStyle.copyWith(fontSize: 11, color: Colors.white38),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 14),
+          _planetsCard(),
+          const SizedBox(height: 12),
+          _skySignature(sun, moon),
           const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _bigThree({required Widget circle, required String caption, bool dim = false}) {
+    return Column(
+      children: [
+        Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            color: const Color(0xFF080010),
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
+          ),
+          child: Center(
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: dim ? null : [BoxShadow(color: _gold.withOpacity(0.55), blurRadius: 16, spreadRadius: 3)],
+              ),
+              child: circle,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          caption,
+          style: delphiBodyStyle.copyWith(fontSize: 12, height: 1.45, color: dim ? Colors.white38 : Colors.white),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _glyph(String sign) => Padding(
+        padding: const EdgeInsets.all(9),
+        child: Image.asset(_signImagePath(sign), color: _gold, colorBlendMode: BlendMode.srcIn),
+      );
+
+  Widget _planetsCard() {
+    final entries = [
+      for (final name in chartBodies.keys)
+        if (_bodies.containsKey(name)) MapEntry(name, _bodies[name]!),
+    ];
+    final half = (entries.length / 2).ceil();
+
+    Widget row(MapEntry<String, BodyPosition> e) {
+      final p = e.value;
+      final symbol = _planetSymbols[e.key] ?? '';
+      // ︎ asks iOS for the plain text symbol, not a colored emoji.
+      final symbolText = e.key == 'Sun' || e.key == 'Moon' ? symbol : '$symbol︎';
+      final signText = p.isAmbiguous ? '${p.fromSign}/${p.toSign}' : '${_signSymbols[p.sign] ?? ''}︎ ${p.sign}';
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$symbolText ${e.key}', style: delphiBodyStyle.copyWith(fontSize: 12, color: Colors.white70)),
+            Row(children: [
+              Text('${p.approximate ? '≈' : ''}${p.longitude.toStringAsFixed(2)}°',
+                  style: delphiBodyStyle.copyWith(fontSize: 11, color: Colors.white38)),
+              const SizedBox(width: 4),
+              Flexible(child: Text(signText, style: delphiBodyStyle.copyWith(fontSize: 11, color: _gold))),
+            ]),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(color: _purple.withOpacity(0.6), borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Planets', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 14)),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: entries.take(half).map(row).toList())),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: entries.skip(half).map(row).toList())),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Short readings for Sun, Moon and Rising. When a sign is uncertain (no
+  /// birth time and it changed sign that day), both possibilities are shown.
+  Widget _skySignature(BodyPosition sun, BodyPosition moon) {
+    final sections = <(String, String)>[];
+    void add(String body, BodyPosition p, Map<String, String> texts) {
+      if (p.isAmbiguous) {
+        for (final sign in [p.fromSign!, p.toSign!]) {
+          final t = texts[sign];
+          if (t != null) sections.add(('If your $body is in $sign', t));
+        }
+      } else {
+        final t = texts[p.sign];
+        if (t != null) sections.add(('$body in ${p.sign}', t));
+      }
+    }
+
+    add('Sun', sun, _sunSignText);
+    add('Moon', moon, _moonSignText);
+    final rising = _rising;
+    if (rising != null && _risingSignText[rising.sign] != null) {
+      sections.add(('${rising.sign} Rising', _risingSignText[rising.sign]!));
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: _purple.withOpacity(0.35), borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Your Sky Signature', style: delphiBodyItalicStyle.copyWith(color: _gold, fontSize: 14)),
+          for (final (title, text) in sections) ...[
+            const SizedBox(height: 12),
+            Text(title, style: delphiBodyStyle.copyWith(fontSize: 12, color: _gold.withOpacity(0.8))),
+            const SizedBox(height: 4),
+            Text(text, style: delphiBodyItalicStyle.copyWith(fontSize: 13, color: Colors.white70, height: 1.6)),
+          ],
         ],
       ),
     );

@@ -32,45 +32,50 @@ double adjustToSidereal(double longitude, double ayanamsa) {
   return adjusted;
 }
 
-// Parses "lat, lon" from a location string. Returns null if not parseable.
-({double lat, double lon})? parseCoordinates(String location) {
-  final parts = location.split(',');
-  if (parts.length != 2) return null;
-  final lat = double.tryParse(parts[0].trim());
-  final lon = double.tryParse(parts[1].trim());
-  if (lat == null || lon == null) return null;
-  return (lat: lat, lon: lon);
+/// Julian Date for a moment in time (UTC), including fractions of a second.
+double julianDate(DateTime utc) =>
+    utc.toUtc().millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+
+/// Greenwich Mean Sidereal Time in degrees (Meeus, Astronomical Algorithms, eq. 12.4).
+double greenwichMeanSiderealTime(DateTime utc) {
+  final jd = julianDate(utc);
+  final t = (jd - 2451545.0) / 36525.0;
+  final gmst = 280.46061837 +
+      360.98564736629 * (jd - 2451545.0) +
+      0.000387933 * t * t -
+      t * t * t / 38710000.0;
+  return ((gmst % 360) + 360) % 360;
 }
 
-// Calculates the sidereal Ascendant (rising sign) given UTC birth datetime and coordinates.
+/// Mean obliquity of the ecliptic in degrees (Meeus eq. 22.2, low-order terms).
+double meanObliquity(DateTime utc) {
+  final t = (julianDate(utc) - 2451545.0) / 36525.0;
+  return 23.439291111 - 0.013004167 * t - 0.000000164 * t * t + 0.000000504 * t * t * t;
+}
+
+/// Tropical ecliptic longitude (degrees) rising on the eastern horizon, for a
+/// given local sidereal time and latitude. Returns null near the poles, where
+/// the Ascendant is undefined or swings wildly.
+double? tropicalAscendant(double lstDeg, double latDeg, double obliquityDeg) {
+  if (latDeg.abs() > 66.0) return null;
+  final ramc = lstDeg * pi / 180;
+  final phi = latDeg * pi / 180;
+  final eps = obliquityDeg * pi / 180;
+  final asc = atan2(cos(ramc), -(sin(ramc) * cos(eps) + tan(phi) * sin(eps)));
+  return ((asc * 180 / pi) % 360 + 360) % 360;
+}
+
+/// Sidereal (Lahiri) Ascendant in degrees for a birth moment and place, or
+/// null where it isn't defined (|latitude| > 66°). East longitudes are positive.
+double? siderealAscendant(DateTime utc, double latDeg, double lonDeg) {
+  final lst = ((greenwichMeanSiderealTime(utc) + lonDeg) % 360 + 360) % 360;
+  final asc = tropicalAscendant(lst, latDeg, meanObliquity(utc));
+  if (asc == null) return null;
+  return adjustToSidereal(asc, calculateLahiriAyanamsa(utc)) % 360;
+}
+
+/// Sidereal Rising sign name, or null where it isn't defined.
 String? calculateRisingSign(DateTime utcDt, double latDeg, double lonDeg) {
-  // Julian Date
-  final a = (14 - utcDt.month) ~/ 12;
-  final y = utcDt.year + 4800 - a;
-  final m = utcDt.month + 12 * a - 3;
-  final jdn = utcDt.day + (153 * m + 2) ~/ 5 + 365 * y + y ~/ 4 - y ~/ 100 + y ~/ 400 - 32045;
-  final jd = jdn.toDouble() + (utcDt.hour - 12) / 24.0 + utcDt.minute / 1440.0;
-
-  // Greenwich Mean Sidereal Time in degrees
-  double gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0);
-  gmst = ((gmst % 360) + 360) % 360;
-
-  // Local Sidereal Time
-  final lst = ((gmst + lonDeg) % 360 + 360) % 360;
-
-  // Obliquity of ecliptic
-  const obliquity = 23.4393 * pi / 180;
-  final ramc = lst * pi / 180;
-  final lat = latDeg * pi / 180;
-
-  // Ascendant ecliptic longitude
-  double asc = atan2(-cos(ramc), sin(ramc) * cos(obliquity) + tan(lat) * sin(obliquity));
-  asc = asc * 180 / pi;
-  if (asc < 0) asc += 360;
-
-  // Apply Lahiri ayanamsa for sidereal
-  final ayanamsa = calculateLahiriAyanamsa(utcDt);
-  asc = (asc - ayanamsa + 360) % 360;
-
-  return getAstrologySign(asc);
+  final asc = siderealAscendant(utcDt, latDeg, lonDeg);
+  return asc == null ? null : getAstrologySign(asc);
 }
