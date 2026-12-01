@@ -29,6 +29,12 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ README updated
 - ✅ Real tests (15) replace the broken counter test: sidereal math, JPL parsing, offline view, and recovery
 
+## Launch blocker: Birth City (🤖 + 👩)
+
+- ⬜ Build birth city search + correct birth time zone + Rising sign. Spec: [`docs/specs/birth-city.md`](docs/specs/birth-city.md) (has 4 open questions for you)
+- ⬜ Fix `calculateRisingSign` (currently returns the opposite sign) and test against reference charts
+- ⬜ Add the birth-city paragraph to the privacy policy before publishing it
+
 ## Phase 2: On your Mac → your iPhone (👩)
 
 - ✅ `git pull`, then `flutter pub get` (local folder renamed to `sidereal-sky`)
@@ -82,7 +88,6 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## Known limitations (fine for V1, revisit later)
 
-- Birth time is interpreted in the phone's **current** time zone. Someone born in another time zone gets a slightly shifted Moon. Fix: ask for birth city or time zone (V1.1).
 - "Summer Sun / Winter Sun" labels assume the Northern Hemisphere.
 - The Lahiri ayanamsa uses a linear approximation (accurate to a few arcminutes; doesn't change signs except at the edges).
 - No offline caching of today's sky; it needs a connection each time.
