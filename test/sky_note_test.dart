@@ -47,6 +47,15 @@ void main() {
       expect(notes, contains('The Sun enters sidereal Sagittarius in 14 days'));
     });
 
+    test('reads as one sentence after the highlighted part', () {
+      final (_, upcoming) = SkyNoteService.candidates(now: dec2, sunSidereal: sunDec2, moonSidereal: quietMoon);
+      final yule = upcoming.firstWhere((n) => n.headline.endsWith('until Yule'));
+      expect(yule.text, '20 days until Yule, the winter solstice, the longest night of the year.');
+      final ingress = upcoming.firstWhere((n) => n.headline.startsWith('The Sun enters'));
+      expect(ingress.text, startsWith('The Sun enters sidereal Sagittarius in 14 days. Most horoscopes'));
+      expect(ingress.text, endsWith('.'));
+    });
+
     test('explains how far ahead tropical horoscopes are', () {
       final (_, upcoming) = SkyNoteService.candidates(now: dec2, sunSidereal: sunDec2, moonSidereal: quietMoon);
       final ingress = upcoming.firstWhere((n) => n.headline.startsWith('The Sun enters'));

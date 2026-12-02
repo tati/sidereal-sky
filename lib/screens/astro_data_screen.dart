@@ -572,17 +572,14 @@ class _AstroDataScreenState extends State<AstroDataScreen>
               width: double.infinity,
               child: !ready || _note == null
                   ? Text('Reading the sky...', textAlign: TextAlign.center, style: delphiBodyStyle)
-                  : Column(
+                  : Text.rich(
                       key: const Key('sky-note'),
-                      children: [
-                        Text(_note!.headline,
-                            textAlign: TextAlign.center,
-                            style: delphiBodyItalicStyle.copyWith(fontSize: 19, color: _gold, height: 1.35)),
-                        const SizedBox(height: 10),
-                        Text(_note!.detail,
-                            textAlign: TextAlign.center,
-                            style: delphiBodyStyle.copyWith(fontSize: 13, color: Colors.white70, height: 1.5)),
-                      ],
+                      TextSpan(children: [
+                        TextSpan(text: _note!.headline, style: const TextStyle(color: _gold)),
+                        TextSpan(text: _note!.rest),
+                      ]),
+                      textAlign: TextAlign.center,
+                      style: delphiBodyStyle.copyWith(fontSize: 16, color: Colors.white70, height: 1.55),
                     ),
             ),
             Positioned(

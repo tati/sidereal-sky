@@ -3,13 +3,27 @@ import 'package:intl/intl.dart';
 import '../utils/astro_utils.dart';
 
 /// The short daily note on the home screen.
+/// Shown as one sentence: the [headline] (highlighted) followed by the
+/// [detail]. Holidays and events read as "20 days until Yule, the winter
+/// solstice…" ([appositive]); other notes as two sentences.
 class SkyNote {
   final String headline;
   final String detail;
-  const SkyNote(this.headline, this.detail);
+  final bool appositive;
+  const SkyNote(this.headline, this.detail, {this.appositive = false});
+
+  /// What follows the highlighted headline, punctuation included.
+  String get rest {
+    final d = detail.trim();
+    final ended = d.endsWith('.') || d.endsWith('!') || d.endsWith('?') ? d : '$d.';
+    return appositive ? ', $ended' : '. $ended';
+  }
+
+  /// The whole note as plain text.
+  String get text => '$headline$rest';
 
   @override
-  String toString() => '$headline — $detail';
+  String toString() => text;
 }
 
 /// Average daily motions, in degrees. Good to within a few percent, which is
@@ -125,9 +139,9 @@ class SkyNoteService {
     for (final (longitude, name, detail) in _seasonalHolidays) {
       final days = ((longitude - sunTropical + 360) % 360) / _sunPerDay;
       if (days < 1) {
-        urgent.add(SkyNote('Happy $name', '${_capitalize(detail)}.'));
+        urgent.add(SkyNote('Happy $name', detail, appositive: true));
       } else if (days <= 45) {
-        upcoming.add(SkyNote('${_days(days)} until $name', _capitalize(detail)));
+        upcoming.add(SkyNote('${_days(days)} until $name', detail, appositive: true));
       }
     }
 
@@ -136,9 +150,9 @@ class SkyNoteService {
       final days = e.date.difference(today).inDays;
       if (days == 0) {
         final headline = e.name.startsWith(RegExp('[a-z]')) ? '${_capitalize(e.name)} today' : 'Today is ${e.name}';
-        urgent.add(SkyNote(headline, '${_capitalize(e.detail)}.'));
+        urgent.add(SkyNote(headline, e.detail, appositive: true));
       } else if (days > 0 && days <= 60) {
-        upcoming.add(SkyNote('${_days(days.toDouble())} until ${e.name}', _capitalize(e.detail)));
+        upcoming.add(SkyNote('${_days(days.toDouble())} until ${e.name}', e.detail, appositive: true));
       }
     }
 
