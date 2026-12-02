@@ -8,6 +8,7 @@ import '../services/planet_service.dart';
 import '../services/sky_note_service.dart';
 import '../utils/astro_utils.dart';
 import '../widgets/moon_phase_widget.dart';
+import '../utils/moon_phase.dart';
 import '../theme/delphi_text_styles.dart';
 import 'dart:developer';
 import '../services/models/ephemeris_data.dart';
@@ -44,6 +45,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
   String _currentMoonPhase = "";
   double _siderealLongitude = 0;
   double _sunSiderealLon = 0;
+  MoonPhase? _phase;
   SkyNote? _note;
   bool _hasChart = false;
 
@@ -87,8 +89,17 @@ class _AstroDataScreenState extends State<AstroDataScreen>
       log("🌙 moonLongitude: $moonLongitude");
       log("☀️ sunLongitude: $sunLongitude");
 
-      final double elongation = (moonLongitude - sunLongitude + 360) % 360;
-      final String moonPhase = AstroService.calculateMoonPhase(elongation);
+      // Exact phase from NASA's full 3D positions: longitude, the Moon's
+      // latitude (up to ~5° off the Sun's path), and both distances.
+      final phase = MoonPhase.fromEcliptic(
+        sunLongitude: sunLongitude,
+        moonLongitude: moonLongitude,
+        sunLatitude: sunData[0].latitude,
+        moonLatitude: moonData[0].latitude,
+        sunDistance: sunData[0].range,
+        moonDistance: moonData[0].range,
+      );
+      final String moonPhase = phase.name;
 
       final double ayanamsa = calculateLahiriAyanamsa(DateTime.now());
       final double siderealMoonLon = adjustToSidereal(moonLongitude, ayanamsa);
@@ -102,6 +113,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
         _status = _SkyStatus.ready;
         _lastFetched = DateTime.now();
         _currentMoonPhase = moonPhase;
+        _phase = phase;
         _siderealLongitude = siderealMoonLon;
         _sunSiderealLon = siderealSunLon;
         _note = SkyNoteService.noteFor(now: DateTime.now(), sunSidereal: siderealSunLon, moonSidereal: siderealMoonLon);
@@ -534,7 +546,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                         BoxShadow(color: _gold.withOpacity(0.15), blurRadius: 90, spreadRadius: 10),
                       ],
                     ),
-                    child: MoonPhaseWidget(moonPhase: _currentMoonPhase),
+                    child: MoonPhaseWidget(phase: _phase),
                   )
                 : _breathing(
                     (t) => Container(
@@ -554,7 +566,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          ready ? _currentMoonPhase : ' ',
+          ready && _phase != null ? '$_currentMoonPhase · ${_phase!.percentLit}% lit' : ' ',
           style: delphiBodyItalicStyle.copyWith(fontSize: 15, color: Colors.white60),
         ),
         const SizedBox(height: 40),

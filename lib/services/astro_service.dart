@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:developer' as dev;
 import 'package:http/http.dart' as http;
 import 'models/ephemeris_data.dart';
+import '../utils/moon_phase.dart';
 
 class AstroService {
   static const String _baseUrl = 'https://ssd.jpl.nasa.gov/api/horizons.api';
@@ -140,19 +141,8 @@ class AstroService {
     }
   }
 
-  static String calculateMoonPhase(double elongation) {
-    if (elongation < 0) elongation += 360;
-    elongation = elongation % 360;
-
-    if (elongation < 22.5 || elongation >= 337.5) return "New Moon";
-    if (elongation < 67.5) return "Waxing Crescent";
-    if (elongation < 112.5) return "First Quarter";
-    if (elongation < 157.5) return "Waxing Gibbous";
-    if (elongation < 202.5) return "Full Moon";
-    if (elongation < 247.5) return "Waning Gibbous";
-    if (elongation < 292.5) return "Last Quarter";
-    return "Waning Crescent";
-  }
+  /// Phase name for a Sun–Moon elongation in degrees (see [moonPhaseName]).
+  static String calculateMoonPhase(double elongation) => moonPhaseName(elongation);
 
   static String _convertToIso(String dateStr) {
     final months = {

@@ -45,6 +45,13 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
   - ⬜ "I don't know my birth time" on a date when the Moon changed signs
 - ⬜ Read and edit the 12 Rising blurbs
 
+## Exact Moon (Dec 3)
+
+- ✅ The Moon is drawn for its exact phase (gold artwork, lit by the exact angle), not one of 8 images
+- ✅ Phase uses NASA's full 3D positions (the Moon's latitude and both distances) for the true lit fraction
+- ✅ Caption shows "% lit"; New/Quarter/Full names only within about a day of the exact moment
+- ⬜ Later (with a location setting): tilt the lit side for the viewer's latitude and flip for the Southern Hemisphere
+
 ## Phase 2: On your Mac → your iPhone (👩)
 
 - ✅ `git pull`, then `flutter pub get` (local folder renamed to `sidereal-sky`)

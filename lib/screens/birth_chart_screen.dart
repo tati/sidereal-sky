@@ -598,7 +598,8 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
     final timeLabel = _info.timeKnown
         ? DateFormat.jm().format(DateTime(2000, 1, 1, _info.hour!, _info.minute!))
         : 'time unknown';
-    final moonPhase = ChartService.moonPhaseFor(sun, moon);
+    final phase = ChartService.moonPhaseFor(sun, moon);
+    final moonPhase = phase.name;
     final ambiguous = [
       for (final name in chartBodies.keys)
         if (_bodies[name]?.isAmbiguous ?? false) name,
@@ -636,7 +637,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
               ),
               Expanded(
                 child: _bigThree(
-                  circle: MoonPhaseWidget(moonPhase: moonPhase),
+                  circle: MoonPhaseWidget(phase: phase),
                   // "Full Moon" and "New Moon" already end in "Moon".
                   caption: '${moonPhase.endsWith('Moon') ? moonPhase : '$moonPhase Moon'}\nin ${moon.signLabel}',
                 ),

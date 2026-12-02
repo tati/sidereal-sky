@@ -92,7 +92,7 @@ void main() {
     expect(find.text('The sky is out of reach'), findsNothing);
     expect(find.byKey(const Key('sky-note')), findsOneWidget);
     // The phase under the big Moon, and the sky note leading with tonight's Full Moon.
-    expect(find.text('Full Moon'), findsOneWidget);
+    expect(find.text('Full Moon · 100% lit'), findsOneWidget);
     expect(find.textContaining('Full Moon tonight in'), findsOneWidget);
     expect(find.text('What is sidereal?'), findsOneWidget);
   });

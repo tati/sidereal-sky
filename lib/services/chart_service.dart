@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../utils/astro_utils.dart';
+import '../utils/moon_phase.dart';
 import 'astro_service.dart';
 import 'birth_info_service.dart';
 import 'models/chart_result.dart';
@@ -136,14 +137,23 @@ class ChartService {
 
     return ChartResult(
       bodies: bodies,
-      moonPhase: moonPhaseFor(bodies['Sun']!, bodies['Moon']!),
+      moonPhase: moonPhaseFor(bodies['Sun']!, bodies['Moon']!).name,
       rising: risingFor(info),
       timeNote: moment.note,
     );
   }
 
-  static String moonPhaseFor(BodyPosition sun, BodyPosition moon) =>
-      AstroService.calculateMoonPhase((moon.longitude - sun.longitude + 360) % 360);
+  /// The exact Moon phase from the Sun's and Moon's positions, using the
+  /// Moon's latitude and both distances when we have them. (The ayanamsa
+  /// cancels out, so sidereal longitudes work as well as tropical.)
+  static MoonPhase moonPhaseFor(BodyPosition sun, BodyPosition moon) => MoonPhase.fromEcliptic(
+        sunLongitude: sun.longitude,
+        moonLongitude: moon.longitude,
+        sunLatitude: sun.latitude,
+        moonLatitude: moon.latitude,
+        sunDistance: sun.distance,
+        moonDistance: moon.distance,
+      );
 
   /// The Rising sign, calculated on the device (no NASA request). Null when
   /// the birth time is unknown or the birth place is too near a pole.
@@ -166,7 +176,12 @@ class ChartService {
     );
     final data = AstroService.parseAstroData(raw);
     if (data.isEmpty) return null;
-    return BodyPosition(longitude: adjustToSidereal(data.first.longitude, calculateLahiriAyanamsa(utc)) % 360);
+    final d = data.first;
+    return BodyPosition(
+      longitude: adjustToSidereal(d.longitude, calculateLahiriAyanamsa(utc)) % 360,
+      latitude: d.latitude,
+      distance: d.range,
+    );
   }
 
   /// Position across the whole birth day, for an unknown birth time. One NASA
@@ -183,7 +198,17 @@ class ChartService {
     if (data.length < 2) return null;
     final start = adjustToSidereal(data.first.longitude, calculateLahiriAyanamsa(moment.dayStartUtc)) % 360;
     final end = adjustToSidereal(data.last.longitude, calculateLahiriAyanamsa(moment.dayEndUtc)) % 360;
-    return positionOverDay(start, end, moment.dayStartUtc, moment.dayEndUtc, moment.location);
+    final p = positionOverDay(start, end, moment.dayStartUtc, moment.dayEndUtc, moment.location);
+    // Midday latitude and distance, to go with the midday longitude.
+    return BodyPosition(
+      longitude: p.longitude,
+      latitude: (data.first.latitude + data.last.latitude) / 2,
+      distance: (data.first.range + data.last.range) / 2,
+      approximate: p.approximate,
+      fromSign: p.fromSign,
+      toSign: p.toSign,
+      changedAt: p.changedAt,
+    );
   }
 
   /// Summarizes a body's movement over the birth day: its midday position,

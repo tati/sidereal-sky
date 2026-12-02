@@ -6,6 +6,11 @@ class BodyPosition {
   /// this is the midday value.
   final double longitude;
 
+  /// Ecliptic latitude (degrees) and distance from Earth (km), as NASA sends
+  /// them. Used for the exact Moon phase; 0/null in charts saved before this.
+  final double latitude;
+  final double? distance;
+
   /// True when the birth time is unknown, so [longitude] is approximate.
   final bool approximate;
 
@@ -18,6 +23,8 @@ class BodyPosition {
 
   const BodyPosition({
     required this.longitude,
+    this.latitude = 0,
+    this.distance,
     this.approximate = false,
     this.fromSign,
     this.toSign,
@@ -35,6 +42,8 @@ class BodyPosition {
 
   Map<String, dynamic> toJson() => {
         'lon': longitude,
+        if (latitude != 0) 'lat': latitude,
+        if (distance != null) 'dist': distance,
         'approx': approximate,
         if (fromSign != null) 'from': fromSign,
         if (toSign != null) 'to': toSign,
@@ -43,6 +52,8 @@ class BodyPosition {
 
   factory BodyPosition.fromJson(Map<String, dynamic> j) => BodyPosition(
         longitude: (j['lon'] as num).toDouble(),
+        latitude: (j['lat'] as num?)?.toDouble() ?? 0,
+        distance: (j['dist'] as num?)?.toDouble(),
         approximate: j['approx'] as bool? ?? false,
         fromSign: j['from'] as String?,
         toSign: j['to'] as String?,
