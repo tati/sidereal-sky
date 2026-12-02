@@ -517,33 +517,32 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     final bool ready = _status == _SkyStatus.ready;
     return Column(
       children: [
-        // Moon phase image circle
-        Container(
+        // The Moon itself, floating on the night sky with a soft gold halo.
+        // (The black circles below are badges for signs; this is the real Moon.)
+        SizedBox(
           width: 260,
           height: 260,
-          decoration: BoxDecoration(
-            color: const Color(0xFF080010),
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 16, offset: const Offset(0, 8))],
-          ),
           child: Center(
             child: ready
                 ? Container(
-                    width: 140,
-                    height: 140,
+                    width: 190,
+                    height: 190,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: _gold.withOpacity(0.55), blurRadius: 28, spreadRadius: 6)],
+                      boxShadow: [
+                        BoxShadow(color: _gold.withOpacity(0.35), blurRadius: 40, spreadRadius: 2),
+                        BoxShadow(color: _gold.withOpacity(0.15), blurRadius: 90, spreadRadius: 10),
+                      ],
                     ),
                     child: MoonPhaseWidget(moonPhase: _currentMoonPhase),
                   )
                 : _breathing(
                     (t) => Container(
-                      width: 140,
-                      height: 140,
+                      width: 190,
+                      height: 190,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: _gold.withOpacity(0.15 + 0.25 * t), blurRadius: 28, spreadRadius: 4)],
+                        boxShadow: [BoxShadow(color: _gold.withOpacity(0.10 + 0.20 * t), blurRadius: 50, spreadRadius: 4)],
                       ),
                       child: Opacity(
                         opacity: 0.25 + 0.25 * t,
