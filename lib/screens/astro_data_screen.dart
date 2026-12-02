@@ -521,7 +521,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
         // (The black circles below are badges for signs; this is the real Moon.)
         SizedBox(
           width: 260,
-          height: 260,
+          height: 226,
           child: Center(
             child: ready
                 ? Container(
@@ -552,12 +552,12 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                   ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Text(
           ready ? _currentMoonPhase : ' ',
           style: delphiBodyItalicStyle.copyWith(fontSize: 15, color: Colors.white60),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 40),
         // Sky note of the day
         Stack(
           clipBehavior: Clip.none,
