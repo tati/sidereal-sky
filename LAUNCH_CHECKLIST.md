@@ -38,8 +38,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Big three on the chart (Sun, Moon, Rising) + 12 Rising blurbs (drafts, edit freely in `birth_chart_screen.dart`)
 - ✅ Older saved charts ask for just the city
 - ✅ Privacy policy updated and published
-- ⬜ **On your Mac:** `git pull` → `flutter pub get` → `flutter run --release`, then test city search on the iPhone (the Swift part couldn't be compiled in the cloud)
-  - ⬜ Search finds your birth city; small towns too
+- ✅ **On your Mac:** built and ran on the iPhone (Dec 2): the Swift city search bridge compiled and works
+  - ✅ Search finds your birth city
   - ⬜ Airplane mode in the search → friendly error, no hang
   - ⬜ Your own chart: compare Sun, Moon, and Rising with a trusted sidereal (Lahiri) calculator
   - ⬜ "I don't know my birth time" on a date when the Moon changed signs
