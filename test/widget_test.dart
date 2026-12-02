@@ -33,7 +33,7 @@ void main() {
     expect(find.text('Reload the sky'), findsWidgets);
     expect(find.text('Two zodiacs, one sky'), findsOneWidget);
     // No placeholder sign glyphs pretending to be data.
-    expect(find.text('☀️ Sun'), findsNothing);
+    expect(find.byKey(const Key('sky-note')), findsNothing);
   });
 
   testWidgets('stays centered while the sky is still loading', (tester) async {
@@ -90,8 +90,10 @@ void main() {
     }, () => client);
 
     expect(find.text('The sky is out of reach'), findsNothing);
-    expect(find.text('☀️ Sun'), findsOneWidget);
-    expect(find.textContaining('Full Moon', findRichText: true), findsOneWidget);
+    expect(find.byKey(const Key('sky-note')), findsOneWidget);
+    // The phase under the big Moon, and the sky note leading with tonight's Full Moon.
+    expect(find.text('Full Moon'), findsOneWidget);
+    expect(find.textContaining('Full Moon tonight in'), findsOneWidget);
     expect(find.text('What is sidereal?'), findsOneWidget);
   });
 

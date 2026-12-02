@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/astro_service.dart';
 import '../services/birth_info_service.dart';
 import '../services/planet_service.dart';
+import '../services/sky_note_service.dart';
 import '../utils/astro_utils.dart';
 import '../widgets/moon_phase_widget.dart';
 import '../theme/delphi_text_styles.dart';
@@ -42,10 +43,8 @@ class _AstroDataScreenState extends State<AstroDataScreen>
   DateTime? _lastFetched;
   String _currentMoonPhase = "";
   double _siderealLongitude = 0;
-  String _sunSign = "";
-  String _sunSiderealDisplay = "";
-  String _moonSiderealDisplay = "";
-  String _moonSignName = "";
+  double _sunSiderealLon = 0;
+  SkyNote? _note;
   bool _hasChart = false;
 
   // Mercury through Pluto: sidereal longitudes, filled in one at a time.
@@ -104,10 +103,8 @@ class _AstroDataScreenState extends State<AstroDataScreen>
         _lastFetched = DateTime.now();
         _currentMoonPhase = moonPhase;
         _siderealLongitude = siderealMoonLon;
-        _sunSign = sunSign;
-        _sunSiderealDisplay = '${siderealSunLon.toStringAsFixed(4)}°';
-        _moonSiderealDisplay = '${siderealMoonLon.toStringAsFixed(4)}°';
-        _moonSignName = moonSign;
+        _sunSiderealLon = siderealSunLon;
+        _note = SkyNoteService.noteFor(now: DateTime.now(), sunSidereal: siderealSunLon, moonSidereal: siderealMoonLon);
       });
       _loadPlanets();
     } catch (e) {
@@ -226,16 +223,6 @@ class _AstroDataScreenState extends State<AstroDataScreen>
   }
 
   // Sign glyphs are Image assets — not text — so typography changes don't affect them.
-  Widget _signCircle(String label, String sign) {
-    return Column(
-      children: [
-        Text(label, style: delphiUtilityStyle.copyWith(color: Colors.white.withOpacity(0.8))),
-        const SizedBox(height: 8),
-        _glyphCircle(sign, 100),
-      ],
-    );
-  }
-
   /// Rebuilds [builder] with a 0→1→0 "breath" value while the sky loads
   /// (held steady when Reduce Motion is on).
   Widget _breathing(Widget Function(double t) builder) {
@@ -251,7 +238,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
   Widget _placeholderCircle(String label) {
     return Column(
       children: [
-        Text(label, style: delphiUtilityStyle.copyWith(color: Colors.white.withOpacity(0.5))),
+        _bodyLabel(label, scale: 1.15, dim: true),
         const SizedBox(height: 8),
         _breathing(
           (t) => Container(
@@ -315,11 +302,26 @@ class _AstroDataScreenState extends State<AstroDataScreen>
 
   /// One planet in the "planets today" grid: symbol and name, its sign glyph
   /// (or a spinner while it loads), and its sidereal sign and degree.
-  Widget _planetTile(String name) {
-    final double? lon = _planetLons[name];
-    final bool failed = _planetsFailed.contains(name);
-    const double size = 76;
+  Widget _planetTile(String name) =>
+      _bodyTile(name, _planetLons[name], failed: _planetsFailed.contains(name));
 
+  /// "☉ Sun", "☿ Mercury": gold symbol plus the name in the display font.
+  Widget _bodyLabel(String name, {double scale = 1, bool dim = false}) {
+    return Text.rich(
+      TextSpan(children: [
+        // ︎ asks iOS for the plain text symbol, not a colored emoji.
+        TextSpan(text: '${planetSymbols[name]}︎ ', style: delphiBodyStyle.copyWith(fontSize: 15 * scale, color: _gold.withOpacity(dim ? 0.5 : 1))),
+        TextSpan(text: name, style: delphiUtilityStyle.copyWith(fontSize: 17 * scale, color: Colors.white.withOpacity(dim ? 0.5 : 0.8))),
+      ]),
+      maxLines: 1,
+    );
+  }
+
+  /// One body: its label, its sign glyph (or a spinner while it loads), and
+  /// its sign with the degree within that sign, e.g. "Scorpio 14°38′".
+  /// The same style for the Sun, the Moon and every planet.
+  Widget _bodyTile(String name, double? lon, {double size = 76, bool failed = false}) {
+    final double scale = size / 76;
     Widget circle;
     if (lon != null) {
       circle = _glyphCircle(getAstrologySign(lon), size);
@@ -337,28 +339,21 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     }
 
     return SizedBox(
-      width: 108,
+      width: 108 * (scale > 1 ? 1.25 : 1),
       child: Column(
         children: [
-          Text.rich(
-            TextSpan(children: [
-              // \uFE0E asks iOS for the plain text symbol, not a colored emoji.
-              TextSpan(text: '${planetSymbols[name]}\uFE0E ', style: delphiBodyStyle.copyWith(fontSize: 15, color: _gold)),
-              TextSpan(text: name, style: delphiUtilityStyle.copyWith(fontSize: 17, color: Colors.white.withOpacity(0.8))),
-            ]),
-            maxLines: 1,
-          ),
+          _bodyLabel(name, scale: scale > 1 ? 1.15 : 1),
           const SizedBox(height: 8),
           circle,
           const SizedBox(height: 8),
           Text(
             lon != null ? getAstrologySign(lon) : (failed ? 'Unavailable' : ' '),
-            style: delphiBodyStyle.copyWith(fontSize: 13, color: lon != null ? Colors.white : Colors.white38),
+            style: delphiBodyStyle.copyWith(fontSize: 13 * (scale > 1 ? 1.15 : 1), color: lon != null ? Colors.white : Colors.white38),
           ),
           if (lon != null)
             Text(
-              '${(lon % 30).toStringAsFixed(1)}°',
-              style: delphiBodyStyle.copyWith(fontSize: 11, color: Colors.white38),
+              formatDegreeInSign(lon),
+              style: delphiBodyStyle.copyWith(fontSize: 11 * (scale > 1 ? 1.15 : 1), color: Colors.white38),
             ),
         ],
       ),
@@ -558,8 +553,13 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                   ),
           ),
         ),
-        const SizedBox(height: 40),
-        // Sidereal Longitudes card
+        const SizedBox(height: 14),
+        Text(
+          ready ? _currentMoonPhase : ' ',
+          style: delphiBodyItalicStyle.copyWith(fontSize: 15, color: Colors.white60),
+        ),
+        const SizedBox(height: 22),
+        // Sky note of the day
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -570,26 +570,20 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                 color: const Color(0xFF3D1A52).withOpacity(0.80),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: !ready
+              width: double.infinity,
+              child: !ready || _note == null
                   ? Text('Reading the sky...', textAlign: TextAlign.center, style: delphiBodyStyle)
-                  : RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: delphiBodyStyle,
-                        children: [
-                          TextSpan(text: 'Sun: $_sunSiderealDisplay '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Text(_sunSign, style: const TextStyle(fontFamily: 'Maragsa', fontSize: 18, color: Colors.white)),
-                          ),
-                          TextSpan(text: '\nMoon: $_moonSiderealDisplay '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Text(_moonSignName, style: const TextStyle(fontFamily: 'Maragsa', fontSize: 18, color: Colors.white)),
-                          ),
-                          TextSpan(text: '\nMoon Phase: $_currentMoonPhase'),
-                        ],
-                      ),
+                  : Column(
+                      key: const Key('sky-note'),
+                      children: [
+                        Text(_note!.headline,
+                            textAlign: TextAlign.center,
+                            style: delphiBodyItalicStyle.copyWith(fontSize: 19, color: _gold, height: 1.35)),
+                        const SizedBox(height: 10),
+                        Text(_note!.detail,
+                            textAlign: TextAlign.center,
+                            style: delphiBodyStyle.copyWith(fontSize: 13, color: Colors.white70, height: 1.5)),
+                      ],
                     ),
             ),
             Positioned(
@@ -617,19 +611,19 @@ class _AstroDataScreenState extends State<AstroDataScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _placeholderCircle("☀️ Sun"),
-              _placeholderCircle("🌙 Moon"),
+              _placeholderCircle('Sun'),
+              _placeholderCircle('Moon'),
             ],
           ),
         ],
         if (ready) ...[
           const SizedBox(height: 24),
-          // Sun and Moon sign glyphs (Image assets, not text)
+          // Sun and Moon, in the same style as the planets below, just larger.
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _signCircle("☀️ Sun", _sunSign),
-              _signCircle("🌙 Moon", getAstrologySign(_siderealLongitude)),
+              _bodyTile('Sun', _sunSiderealLon, size: 100),
+              _bodyTile('Moon', _siderealLongitude, size: 100),
             ],
           ),
           const SizedBox(height: 48),

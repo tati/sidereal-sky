@@ -16,6 +16,15 @@ String getAstrologySign(double longitude) {
   return 'Unknown';
 }
 
+/// Degrees and minutes within the sign, e.g. 224.6324° → "14°38′".
+String formatDegreeInSign(double longitude) {
+  // Clamp so 29°59.8′ doesn't round up to "0°00′" while the sign label says the old sign.
+  final totalMinutes = ((longitude % 30) * 60).round().clamp(0, 30 * 60 - 1);
+  final deg = (totalMinutes ~/ 60) % 30;
+  final min = totalMinutes % 60;
+  return '$deg°${min.toString().padLeft(2, '0')}′';
+}
+
 double calculateLahiriAyanamsa(DateTime date) {
   // Lahiri ayanamsa: 23.856° at J2000.0, precessing at ~50.3 arcseconds/year
   const double baseAyanamsa = 23.856;

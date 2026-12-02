@@ -7,6 +7,7 @@ import '../services/birth_info_service.dart';
 import '../services/chart_service.dart';
 import '../services/models/birth_city.dart';
 import '../services/models/chart_result.dart';
+import '../utils/astro_utils.dart';
 import '../widgets/moon_phase_widget.dart';
 import 'city_search_sheet.dart';
 
@@ -747,7 +748,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
           children: [
             Text('$symbolText ${e.key}', style: delphiBodyStyle.copyWith(fontSize: 12, color: Colors.white70)),
             Row(children: [
-              Text('${p.approximate ? '≈' : ''}${p.longitude.toStringAsFixed(2)}°',
+              Text('${p.approximate ? '≈' : ''}${formatDegreeInSign(p.longitude)}',
                   style: delphiBodyStyle.copyWith(fontSize: 11, color: Colors.white38)),
               const SizedBox(width: 4),
               Flexible(child: Text(signText, style: delphiBodyStyle.copyWith(fontSize: 11, color: _gold))),
