@@ -43,7 +43,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
   - ⬜ Airplane mode in the search → friendly error, no hang
   - ⬜ Your own chart: compare Sun, Moon, and Rising with a trusted sidereal (Lahiri) calculator
   - ⬜ "I don't know my birth time" on a date when the Moon changed signs
-- ⬜ Read and edit the 12 Rising blurbs
+- ✅ Read and edit the 12 Rising blurbs (approved as written, Dec 3)
 
 ## Exact Moon (Dec 3)
 
