@@ -74,7 +74,10 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 
 ## Phase 3: App Store Connect (👩)
 
-- ⬜ Create the app record with bundle ID `org.delphicollective.siderealsky` (check the name "Sidereal Sky" is available)
+- ✅ App record exists: **Sidereal Sky**, SKU `sidereal-sky`, version 1.0 "Prepare for Submission" (name reserved)
+- ⬜ App Information → confirm the bundle ID is `org.delphicollective.siderealsky`
+- ⬜ Monetization → In-App Purchases: remove or leave out the old hackathon `pro_birth_chart_unlock` ($0.99) so it isn't attached to 1.0
+- ⬜ Pricing and Availability → Free; untick **China mainland** for V1 (it needs extra security/AI filings, and Apple Maps search is limited there)
 - ⬜ Subtitle (30 characters), e.g. "Your eye on the real sky"
 - ⬜ Description and keywords (Z can draft these)
 - ⬜ Category: Lifestyle (most astrology apps) or Reference / Education
