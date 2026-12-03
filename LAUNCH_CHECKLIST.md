@@ -63,7 +63,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ AM/PM toggle in the time picker changed from teal to gold
 - ⬜ **Real test:** archive → upload to App Store Connect → install with TestFlight (see Phase 3 for the app record)
 - ⬜ Live with it for about a week. Things to try:
-  - ⬜ Normal open: Sun, Moon, and phase load
+  - ✅ Normal open: Sun, Moon, and phase load (Dec 3: waning crescent, 28% lit, matches the real sky)
   - ⬜ Airplane mode → offline view → turn Wi-Fi back on → Reload the sky
   - ⬜ Pull down to refresh
   - ⬜ Leave the app overnight and reopen it: the date and positions update
@@ -81,7 +81,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ Price: Free
 - ⬜ App Privacy questionnaire → **Data Not Collected**
 - ⬜ Age rating questionnaire (should come out 4+)
-- ⬜ Privacy Policy URL: publish the updated `PRIVACY_POLICY.md` (rewritten Dec 1) at https://www.delphicollective.org/sidereal-sky. The live page still mentions RevenueCat, analytics, and birth location.
+- ✅ Privacy Policy URL: https://www.delphicollective.org/sidereal-sky (published Dec 1)
 - ⬜ Support URL (can be the same site, with a contact email)
 - ⬜ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them.
 - ⬜ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
