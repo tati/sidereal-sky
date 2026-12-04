@@ -61,7 +61,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ Open `ios/Runner.xcworkspace` in Xcode → Runner → Signing & Capabilities → confirm Team and "Automatically manage signing"
 - ✅ **Running on your real iPhone** (Nov 30): paired in Xcode, Developer Mode on, accepted the updated Apple Developer agreement, freed Mac disk space
 - ✅ AM/PM toggle in the time picker changed from teal to gold
-- ⬜ **Before the first upload:** check `xcodebuild -version` on the Mac. Apple requires **Xcode 26 (iOS 26 SDK) or later** for uploads since April 28, 2026. Xcode 16.4 is installed, so update Xcode from the Mac App Store (space is now fine), then `flutter upgrade`, `flutter clean`, `flutter pub get`.
+- ⬜ **Before the first upload:** check `xcodebuild -version` on the Mac. Apple requires **Xcode 26 (iOS 26 SDK) or later** for uploads since April 28, 2026. Xcode 16.4 is installed. The latest Xcode needs macOS 26.6+, and the Mac is on Sequoia 15.7, so: Sequoia 15.8.3 (started Dec 4) → **macOS 27.2.1** → update Xcode from the Mac App Store (space is now fine), then `flutter upgrade`, `flutter clean`, `flutter pub get`.
 - ✅ Release-readiness check of the code (Dec 4): version 1.0.0 (build 1), export-compliance key set, no permission prompts needed, no in-app purchases, privacy manifests ship with Flutter and the plugins, debug-only reset is disabled in release builds, privacy policy linked in the app
 - ⬜ **Real test:** archive → upload to App Store Connect → install with TestFlight (see Phase 3 for the app record)
 - ⬜ Live with it for about a week. Things to try:
