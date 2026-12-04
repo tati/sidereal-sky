@@ -78,8 +78,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Bundle ID confirmed: `org.delphicollective.siderealsky`
 - ✅ No in-app purchases or subscriptions on the record (nothing left from the hackathon)
 - ⬜ Pricing and Availability → **Add Pricing: Free ($0.00)** and **Set Up Availability: all countries except China mainland** (it needs extra security/AI filings, and Apple Maps search is limited there)
-- ⬜ Subtitle (30 characters), e.g. "Your eye on the real sky"
-- ⬜ Description and keywords (Z can draft these)
+- ⬜ Subtitle, promotional text, description, keywords, category, review notes: **drafted** in [`docs/app-store-listing.md`](docs/app-store-listing.md), ready for you to review and paste
 - ⬜ Category: Lifestyle (most astrology apps) or Reference / Education
 - ⬜ App Privacy questionnaire → **Data Not Collected**
 - ⬜ Age rating questionnaire (should come out 4+)
