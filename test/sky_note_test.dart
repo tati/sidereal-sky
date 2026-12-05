@@ -34,6 +34,29 @@ void main() {
     });
   });
 
+  group('seasonMoment', () {
+    test('matches Meeus example 27.a: June solstice 1962, 21:24 TD', () {
+      final m = seasonMoment(1962, 1);
+      expect(m.year, 1962);
+      expect(m.month, 6);
+      expect(m.day, 21);
+      expect(m.hour * 60 + m.minute, closeTo(21 * 60 + 24, 3));
+    });
+
+    test('December 2026 solstice is Dec 21 around 20:50 UTC', () {
+      final m = seasonMoment(2026, 3);
+      expect(DateTime.utc(m.year, m.month, m.day), DateTime.utc(2026, 12, 21));
+      expect(m.hour * 60 + m.minute, closeTo(20 * 60 + 50, 5));
+    });
+
+    test('2027 equinoxes and solstices land on the right days', () {
+      expect(seasonMoment(2027, 0).day, 20); // March 20
+      expect(seasonMoment(2027, 1).day, 21); // June 21
+      expect(seasonMoment(2027, 2).day, 23); // September 23
+      expect(seasonMoment(2027, 3).day, 22); // December 22
+    });
+  });
+
   group('SkyNoteService', () {
     // Dec 2, 2026, around noon: Sun ≈ 250° tropical (≈ 225.8° sidereal, mid-Scorpio).
     final dec2 = DateTime(2026, 12, 2, 12);
@@ -43,14 +66,14 @@ void main() {
 
     test('counts down to Yule and to the Sun entering sidereal Sagittarius', () {
       final notes = headlines(dec2, sunDec2, quietMoon);
-      expect(notes, contains('20 days until Yule'));
+      expect(notes, contains('19 days until Yule')); // Dec 2 → Dec 21
       expect(notes, contains('The Sun enters sidereal Sagittarius in 14 days'));
     });
 
     test('reads as one sentence after the highlighted part', () {
       final (_, upcoming) = SkyNoteService.candidates(now: dec2, sunSidereal: sunDec2, moonSidereal: quietMoon);
       final yule = upcoming.firstWhere((n) => n.headline.endsWith('until Yule'));
-      expect(yule.text, '20 days until Yule, the winter solstice, the longest night of the year.');
+      expect(yule.text, '19 days until Yule, the winter solstice, the longest night of the year.');
       final ingress = upcoming.firstWhere((n) => n.headline.startsWith('The Sun enters'));
       expect(ingress.text, startsWith('The Sun enters sidereal Sagittarius in 14 days. Most horoscopes'));
       expect(ingress.text, endsWith('.'));
@@ -73,6 +96,11 @@ void main() {
       final fullMoon = (sunDec2 + 179.5) % 360;
       final note = SkyNoteService.noteFor(now: dec2, sunSidereal: sunDec2, moonSidereal: fullMoon);
       expect(note.headline, startsWith('Full Moon tonight in'));
+    });
+
+    test('counts Yule by calendar day: 16 days from Dec 5', () {
+      final dec5 = DateTime(2026, 12, 5, 13);
+      expect(headlines(dec5, sid(253, dec5), quietMoon), contains('16 days until Yule'));
     });
 
     test('says Happy Yule on the solstice', () {

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:math' show cos, pi;
 import 'package:intl/intl.dart';
 import '../utils/astro_utils.dart';
 
@@ -56,12 +57,49 @@ final _fixedEvents = <_FixedEvent>[
 
 /// Solstices and equinoxes as Wheel of the Year holidays, keyed by the
 /// Sun's tropical longitude (Northern Hemisphere names).
+/// Wheel of the Year holidays at the solstices and equinoxes (Northern
+/// Hemisphere names), by Meeus season index: 0 March, 1 June, 2 Sept, 3 Dec.
 const _seasonalHolidays = [
-  (270.0, 'Yule', 'the winter solstice, the longest night of the year'),
-  (0.0, 'Ostara', 'the spring equinox, when day and night are equal'),
-  (90.0, 'Litha', 'the summer solstice, the longest day of the year'),
-  (180.0, 'Mabon', 'the autumn equinox, when day and night are equal again'),
+  (3, 'Yule', 'the winter solstice, the longest night of the year'),
+  (0, 'Ostara', 'the spring equinox, when day and night are equal'),
+  (1, 'Litha', 'the summer solstice, the longest day of the year'),
+  (2, 'Mabon', 'the autumn equinox, when day and night are equal again'),
 ];
+
+/// The exact moment (UTC) of an equinox or solstice, accurate to about a
+/// minute (Meeus, Astronomical Algorithms, ch. 27). [season]: 0 March
+/// equinox, 1 June solstice, 2 September equinox, 3 December solstice.
+DateTime seasonMoment(int year, int season) {
+  final y = (year - 2000) / 1000.0;
+  final double jde0 = switch (season) {
+    0 => 2451623.80984 + 365242.37404 * y + 0.05169 * y * y - 0.00411 * y * y * y - 0.00057 * y * y * y * y,
+    1 => 2451716.56767 + 365241.62603 * y + 0.00325 * y * y + 0.00888 * y * y * y - 0.00030 * y * y * y * y,
+    2 => 2451810.21715 + 365242.01767 * y - 0.11575 * y * y + 0.00337 * y * y * y + 0.00078 * y * y * y * y,
+    _ => 2451900.05952 + 365242.74049 * y - 0.06223 * y * y - 0.00823 * y * y * y + 0.00032 * y * y * y * y,
+  };
+  double rad(double d) => d * pi / 180;
+  final t = (jde0 - 2451545.0) / 36525;
+  final w = 35999.373 * t - 2.47;
+  final dl = 1 + 0.0334 * cos(rad(w)) + 0.0007 * cos(rad(2 * w));
+  const terms = [
+    [485, 324.96, 1934.136], [203, 337.23, 32964.467], [199, 342.08, 20.186],
+    [182, 27.85, 445267.112], [156, 73.14, 45036.886], [136, 171.52, 22518.443],
+    [77, 222.54, 65928.934], [74, 296.72, 3034.906], [70, 243.58, 9037.513],
+    [58, 119.81, 33718.147], [52, 297.17, 150.678], [50, 21.02, 2281.226],
+    [45, 247.54, 29929.562], [44, 325.15, 31555.956], [29, 60.93, 4443.417],
+    [18, 155.12, 67555.328], [17, 288.79, 4562.452], [16, 198.04, 62894.029],
+    [14, 199.76, 31436.921], [12, 95.39, 14577.848], [12, 287.11, 31931.756],
+    [12, 320.81, 34777.259], [9, 227.73, 1222.114], [8, 15.45, 16859.074],
+  ];
+  var sum = 0.0;
+  for (final term in terms) {
+    sum += term[0] * cos(rad(term[1] + term[2] * t));
+  }
+  final jde = jde0 + 0.00001 * sum / dl; // Terrestrial Time
+  const deltaTSeconds = 70; // TT − UTC, close enough for this decade
+  final ms = ((jde - 2440587.5) * 86400000).round() - deltaTSeconds * 1000;
+  return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+}
 
 class SkyNoteService {
   /// Picks today's note from the current sky. Something happening today or
@@ -91,8 +129,6 @@ class SkyNoteService {
     required double moonSidereal,
   }) {
     final today = DateTime(now.year, now.month, now.day);
-    final ayanamsa = calculateLahiriAyanamsa(now);
-    final sunTropical = (sunSidereal + ayanamsa) % 360;
 
     final urgent = <SkyNote>[];
     final upcoming = <SkyNote>[];
@@ -122,26 +158,36 @@ class SkyNoteService {
       }
     }
 
-    // Sun entering the next sidereal sign.
+    // Sun entering the next sidereal sign. The Sun's speed varies by about
+    // ±3% over the year (fastest in early January), so use today's speed and
+    // count calendar days in the viewer's time zone.
     final sunDeg = sunSidereal % 30;
-    final daysToSunIngress = (30 - sunDeg) / _sunPerDay;
+    final sunSpeed = _sunSpeedOn(now);
+    final ingressAt = now.add(Duration(minutes: ((30 - sunDeg) / sunSpeed * 1440).round()));
+    final daysToSunIngress = _calendarDays(today, ingressAt);
     final nextSunSign = getAstrologySign((sunSidereal + 30 - sunDeg + 0.01) % 360);
-    final tropicalDate = DateFormat('MMM d').format(today.add(Duration(days: (daysToSunIngress - 24.2 / _sunPerDay).round())));
-    if (daysToSunIngress < 1) {
+    final ayanamsaDays = calculateLahiriAyanamsa(now) / sunSpeed;
+    final tropicalDate = DateFormat('MMM d').format(ingressAt.subtract(Duration(minutes: (ayanamsaDays * 1440).round())));
+    if (daysToSunIngress == 0) {
       urgent.add(SkyNote('The Sun enters sidereal $nextSunSign today',
           'Most horoscopes moved to $nextSunSign around $tropicalDate. The stars say now.'));
     } else {
-      upcoming.add(SkyNote('The Sun enters sidereal $nextSunSign in ${_days(daysToSunIngress)}',
+      upcoming.add(SkyNote('The Sun enters sidereal $nextSunSign in ${_days(daysToSunIngress.toDouble())}',
           'Most horoscopes switched to $nextSunSign around $tropicalDate, about 24 days early.'));
     }
 
     // Solstices and equinoxes, from the Sun's tropical position.
-    for (final (longitude, name, detail) in _seasonalHolidays) {
-      final days = ((longitude - sunTropical + 360) % 360) / _sunPerDay;
-      if (days < 1) {
+    for (final (season, name, detail) in _seasonalHolidays) {
+      // Next occurrence, counted in calendar days in the viewer's time zone.
+      var moment = seasonMoment(now.year, season).toLocal();
+      if (DateTime(moment.year, moment.month, moment.day).isBefore(today)) {
+        moment = seasonMoment(now.year + 1, season).toLocal();
+      }
+      final days = DateTime(moment.year, moment.month, moment.day).difference(today).inDays;
+      if (days == 0) {
         urgent.add(SkyNote('Happy $name', detail, appositive: true));
       } else if (days <= 45) {
-        upcoming.add(SkyNote('${_days(days)} until $name', detail, appositive: true));
+        upcoming.add(SkyNote('${_days(days.toDouble())} until $name', detail, appositive: true));
       }
     }
 
@@ -157,6 +203,20 @@ class SkyNoteService {
     }
 
     return (urgent, upcoming);
+  }
+
+  /// Whole calendar days from [today] (local midnight) to [when]'s local date.
+  static int _calendarDays(DateTime today, DateTime when) {
+    final w = when.toLocal();
+    return DateTime(w.year, w.month, w.day).difference(today).inDays;
+  }
+
+  /// The Sun's apparent speed in degrees per day on [when]: about 1.019 in
+  /// early January (Earth nearest the Sun), 0.953 in early July.
+  static double _sunSpeedOn(DateTime when) {
+    final jd = when.toUtc().millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+    final meanAnomaly = (357.529 + 0.98560028 * (jd - 2451545.0)) * pi / 180;
+    return _sunPerDay * (1 + 0.0334 * cos(meanAnomaly));
   }
 
   static String _days(double days) {
