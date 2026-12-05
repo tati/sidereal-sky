@@ -63,7 +63,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ AM/PM toggle in the time picker changed from teal to gold
 - ✅ **Xcode updated** to the latest (Dec 5), after upgrading macOS. Next on the Mac: `flutter upgrade`, `flutter clean`, `flutter pub get`.
 - ✅ Release-readiness check of the code (Dec 4): version 1.0.0 (build 1), export-compliance key set, no permission prompts needed, no in-app purchases, privacy manifests ship with Flutter and the plugins, debug-only reset is disabled in release builds, privacy policy linked in the app
-- ⬜ **Real test:** archive → upload to App Store Connect → install with TestFlight (see Phase 3 for the app record)
+- ✅ **Build 1.0.0 (1) uploaded to App Store Connect** (Dec 5), with the real icon and shimmering glows
+- ⬜ TestFlight: when processing finishes, add yourself to an Internal Testing group and install via the TestFlight app
 - ⬜ Live with it for about a week. Things to try:
   - ✅ Normal open: Sun, Moon, and phase load (Dec 3: waning crescent, 28% lit, matches the real sky)
   - ⬜ Airplane mode → offline view → turn Wi-Fi back on → Reload the sky
@@ -89,6 +90,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them.
 - ⬜ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
 - ⬜ Copyright line (Valkyrie Agency LLC?)
+- ⬜ **EU trader status (Digital Services Act)** under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
+- ⬜ Age rating: answer Apple's new questions (location sharing: no; dating: no)
 - ⬜ Submit for review 🚀
 
 ## Decisions / info needed from you (👩)
