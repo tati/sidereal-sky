@@ -96,7 +96,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ **Contact email** for the privacy policy: tatiana@valkyrie.associates
 - ⬜ Optional: a brand forwarding address (e.g. hello@delphicollective.org) to replace it later
 - ⬜ **Real app icon.** The current one is a provisional stand-in. Requirements: 1024 × 1024 PNG, **no transparency** (Apple adds the rounded corners), no text that's too small to read. Z will slice it into every size.
-- ⬜ Developer / company name shown on the App Store: Valkyrie Agency LLC vs Delphi Collective?
+- ⬜ **Switch Apple Developer membership from Individual to Organization (Valkyrie Agency LLC)** so the App Store shows Valkyrie, not your personal name. Needs a free D-U-N-S number: look it up first; if none, request one through Apple (about 5 business days). Same account and app; doesn't block TestFlight. Decide: wait for the switch before the public release, or launch and let the name update after.
 
 ## Later cleanup
 
