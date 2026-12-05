@@ -65,6 +65,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Release-readiness check of the code (Dec 4): version 1.0.0 (build 1), export-compliance key set, no permission prompts needed, no in-app purchases, privacy manifests ship with Flutter and the plugins, debug-only reset is disabled in release builds, privacy policy linked in the app
 - ✅ **Build 1.0.0 (1) uploaded to App Store Connect** (Dec 5), with the real icon and shimmering glows
 - ⬜ TestFlight: when processing finishes, add yourself to an Internal Testing group and install via the TestFlight app
+- ⬜ **Upload build 2 before submitting**: includes the Yule countdown fix (exact solstice dates). Bump `version: 1.0.0+2` in `pubspec.yaml`, then `flutter build ipa` and upload.
 - ⬜ Live with it for about a week. Things to try:
   - ✅ Normal open: Sun, Moon, and phase load (Dec 3: waning crescent, 28% lit, matches the real sky)
   - ⬜ Airplane mode → offline view → turn Wi-Fi back on → Reload the sky
