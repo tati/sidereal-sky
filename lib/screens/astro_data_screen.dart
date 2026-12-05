@@ -1,3 +1,4 @@
+import 'dart:math' show sin, pi;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -37,6 +38,10 @@ class _AstroDataScreenState extends State<AstroDataScreen>
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   bool _hasScrolled = false;
   // Slow "breathing" glow on the placeholder moon while the sky loads.
+  // Slow shimmer for every gold glow (sign medallions and the Moon's halo).
+  // Each glow gets its own phase so they twinkle rather than pulse in unison.
+  late final AnimationController _shimmer =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 4800));
   late final AnimationController _breath =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
 
@@ -132,6 +137,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
     _bob.repeat(reverse: true);
+    _shimmer.repeat();
     _fetchData();
     _checkChart();
   }
@@ -202,6 +208,7 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     _scroll.dispose();
     _bob.dispose();
     _breath.dispose();
+    _shimmer.dispose();
     super.dispose();
   }
 
@@ -267,24 +274,48 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     );
   }
 
-  /// The dark circle with a glowing gold sign glyph, at any size.
-  Widget _glyphCircle(String sign, double size) {
+  /// 0..1 shimmer level for a glow, offset by [phase] (0..1). Steady at the
+  /// midpoint when Reduce Motion is on.
+  double _glowLevel(double phase) {
+    if (MediaQuery.of(context).disableAnimations) return 0.5;
+    return 0.5 + 0.5 * sin(2 * pi * (_shimmer.value + phase));
+  }
+
+  /// The dark circle with a glowing gold sign glyph, at any size. The glow
+  /// gently brightens and dims; [phase] staggers it between medallions.
+  Widget _glyphCircle(String sign, double size, {double phase = 0}) {
     final double inner = size * 0.64;
+    final glyph = Image.asset(
+      _signImagePath(sign),
+      color: const Color(0xFFDBA54A),
+      colorBlendMode: BlendMode.srcIn,
+    );
     return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: const Color(0xFF080010),
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
-          ),
-          child: Center(
-            child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFF080010),
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
+      ),
+      child: Center(
+        child: AnimatedBuilder(
+          animation: _shimmer,
+          child: glyph,
+          builder: (context, crisp) {
+            final t = _glowLevel(phase);
+            return Container(
               width: inner,
               height: inner,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: const Color(0xFFDBA54A).withOpacity(0.55), blurRadius: size * 0.18, spreadRadius: size * 0.03)],
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFDBA54A).withOpacity(0.42 + 0.26 * t),
+                    blurRadius: size * (0.15 + 0.06 * t),
+                    spreadRadius: size * 0.03,
+                  ),
+                ],
               ),
               child: Padding(
                 padding: EdgeInsets.all(size * 0.1),
@@ -295,21 +326,19 @@ class _AstroDataScreenState extends State<AstroDataScreen>
                       imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
                       child: Image.asset(
                         _signImagePath(sign),
-                        color: const Color(0xFFDBA54A).withOpacity(0.8),
+                        color: const Color(0xFFDBA54A).withOpacity(0.6 + 0.3 * t),
                         colorBlendMode: BlendMode.srcIn,
                       ),
                     ),
-                    Image.asset(
-                      _signImagePath(sign),
-                      color: const Color(0xFFDBA54A),
-                      colorBlendMode: BlendMode.srcIn,
-                    ),
+                    crisp!,
                   ],
                 ),
               ),
-            ),
-          ),
-        );
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /// One planet in the "planets today" grid: symbol and name, its sign glyph
@@ -336,7 +365,10 @@ class _AstroDataScreenState extends State<AstroDataScreen>
     final double scale = size / 76;
     Widget circle;
     if (lon != null) {
-      circle = _glyphCircle(getAstrologySign(lon), size);
+      // Stagger each body's shimmer (Sun, Moon, Mercury … Pluto).
+      const order = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+      final phase = (order.indexOf(name) * 0.382) % 1.0;
+      circle = _glyphCircle(getAstrologySign(lon), size, phase: phase);
     } else {
       circle = Container(
         width: size,
@@ -536,17 +568,24 @@ class _AstroDataScreenState extends State<AstroDataScreen>
           height: 226,
           child: Center(
             child: ready
-                ? Container(
-                    width: 190,
-                    height: 190,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: _gold.withOpacity(0.35), blurRadius: 40, spreadRadius: 2),
-                        BoxShadow(color: _gold.withOpacity(0.15), blurRadius: 90, spreadRadius: 10),
-                      ],
-                    ),
+                ? AnimatedBuilder(
+                    animation: _shimmer,
                     child: MoonPhaseWidget(phase: _phase),
+                    builder: (context, moon) {
+                      final t = _glowLevel(0.6);
+                      return Container(
+                        width: 190,
+                        height: 190,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: _gold.withOpacity(0.28 + 0.14 * t), blurRadius: 36 + 10 * t, spreadRadius: 2),
+                            BoxShadow(color: _gold.withOpacity(0.11 + 0.08 * t), blurRadius: 90, spreadRadius: 10),
+                          ],
+                        ),
+                        child: moon,
+                      );
+                    },
                   )
                 : _breathing(
                     (t) => Container(

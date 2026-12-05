@@ -1,3 +1,4 @@
+import 'dart:math' show sin, pi;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -443,7 +444,22 @@ class _BirthChartResultView extends StatefulWidget {
   State<_BirthChartResultView> createState() => _BirthChartResultViewState();
 }
 
-class _BirthChartResultViewState extends State<_BirthChartResultView> {
+class _BirthChartResultViewState extends State<_BirthChartResultView> with SingleTickerProviderStateMixin {
+  // Same slow shimmer as the home screen's glows.
+  late final AnimationController _shimmer =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 4800))..repeat();
+
+  @override
+  void dispose() {
+    _shimmer.dispose();
+    super.dispose();
+  }
+
+  double _glowLevel(double phase) {
+    if (MediaQuery.of(context).disableAnimations) return 0.5;
+    return 0.5 + 0.5 * sin(2 * pi * (_shimmer.value + phase));
+  }
+
   bool _isLoading = true;
   String? _error;
 
@@ -633,6 +649,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
                 child: _bigThree(
                   circle: _glyph(sun.sign),
                   caption: '${_season(date, southern: city.isSouthernHemisphere)} Sun\nin ${sun.signLabel}',
+                  phase: 0.0,
                 ),
               ),
               Expanded(
@@ -640,6 +657,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
                   circle: MoonPhaseWidget(phase: phase),
                   // "Full Moon" and "New Moon" already end in "Moon".
                   caption: '${moonPhase.endsWith('Moon') ? moonPhase : '$moonPhase Moon'}\nin ${moon.signLabel}',
+                  phase: 0.33,
                 ),
               ),
               Expanded(
@@ -653,6 +671,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
                           ? 'Rising\nnot defined this\nclose to the pole'
                           : 'Rising\nneeds birth time',
                   dim: _rising == null,
+                  phase: 0.66,
                 ),
               ),
             ],
@@ -691,7 +710,7 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
     );
   }
 
-  Widget _bigThree({required Widget circle, required String caption, bool dim = false}) {
+  Widget _bigThree({required Widget circle, required String caption, bool dim = false, double phase = 0}) {
     return Column(
       children: [
         Container(
@@ -703,14 +722,23 @@ class _BirthChartResultViewState extends State<_BirthChartResultView> {
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 12, offset: const Offset(0, 6))],
           ),
           child: Center(
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: dim ? null : [BoxShadow(color: _gold.withOpacity(0.55), blurRadius: 16, spreadRadius: 3)],
-              ),
+            child: AnimatedBuilder(
+              animation: _shimmer,
               child: circle,
+              builder: (context, inner) {
+                final t = _glowLevel(phase);
+                return Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: dim
+                        ? null
+                        : [BoxShadow(color: _gold.withOpacity(0.42 + 0.26 * t), blurRadius: 13 + 5 * t, spreadRadius: 3)],
+                  ),
+                  child: inner,
+                );
+              },
             ),
           ),
         ),
