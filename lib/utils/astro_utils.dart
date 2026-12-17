@@ -25,14 +25,26 @@ String formatDegreeInSign(double longitude) {
   return '$deg°${min.toString().padLeft(2, '0')}′';
 }
 
+/// General precession in longitude since J2000.0, in degrees (IAU 2006,
+/// Capitaine et al. 2003). How far the equinox has slid back along the
+/// ecliptic between 1 Jan 2000 and [utc].
+double precessionSinceJ2000(DateTime utc) {
+  final t = (julianDate(utc) - 2451545.0) / 36525.0;
+  final arcsec = 5028.796195 * t + 1.1054348 * t * t + 0.00007964 * t * t * t;
+  return arcsec / 3600.0;
+}
+
+/// Lahiri (Chitrapaksha) ayanamsa in degrees, defined the same way as Swiss
+/// Ephemeris' SE_SIDM_LAHIRI: 23.245524743° at JD 2435553.5 (21 Mar 1956),
+/// carried forward by general precession. About 23°51′25″ at J2000 and
+/// 24°14′ in December 2026.
 double calculateLahiriAyanamsa(DateTime date) {
-  // Lahiri ayanamsa: 23.856° at J2000.0, precessing at ~50.3 arcseconds/year
-  const double baseAyanamsa = 23.856;
-  const double ratePerYear = 50.3 / 3600.0;
-  final double yearsSince2000 =
-      (date.millisecondsSinceEpoch - DateTime(2000, 1, 1).millisecondsSinceEpoch) /
-      (365.25 * 24 * 3600 * 1000);
-  return baseAyanamsa + (ratePerYear * yearsSince2000);
+  const lahiriEpochValue = 23.245524743;
+  final lahiriEpoch = DateTime.fromMillisecondsSinceEpoch(
+    ((2435553.5 - 2440587.5) * 86400000).round(),
+    isUtc: true,
+  );
+  return lahiriEpochValue + precessionSinceJ2000(date) - precessionSinceJ2000(lahiriEpoch);
 }
 
 double adjustToSidereal(double longitude, double ayanamsa) {

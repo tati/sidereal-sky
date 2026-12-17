@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:developer' as dev;
 import 'package:http/http.dart' as http;
 import 'models/ephemeris_data.dart';
+import '../utils/astro_utils.dart';
 import '../utils/moon_phase.dart';
 
 class AstroService {
@@ -114,7 +115,12 @@ class AstroService {
           final double y = double.parse(yMatch.group(1)!);
           final double z = double.parse(zMatch.group(1)!);
 
-          final double lon = (atan2(y, x) * 180 / pi + 360) % 360;
+          // JPL's REF_PLANE=ECLIPTIC vectors are in the fixed J2000 ecliptic
+          // frame. Astrology (and the Lahiri ayanamsa) measures from the
+          // equinox of the date, so add the precession since J2000
+          // (about 22.6′ by late 2026). Without this, every position is low.
+          final DateTime utc = DateTime.parse('${_convertToIso(dateStr)}Z');
+          final double lon = (atan2(y, x) * 180 / pi + precessionSinceJ2000(utc) + 360) % 360;
           final double lat = (atan2(z, sqrt(x * x + y * y)) * 180 / pi);
           final double range = sqrt(x * x + y * y + z * z);
 

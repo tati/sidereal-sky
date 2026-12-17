@@ -61,7 +61,7 @@ class BirthInfo {
 
 class BirthInfoService {
   static const _keyInfo = 'birth_info_v3';
-  static const _keyChart = 'birth_chart_cache_v3';
+  static const _keyChart = 'birth_chart_cache_v4'; // v4: equinox-of-date fix
 
   // Keys from before birth city existed (date + time only, no time zone).
   static const _legacyKeys = [
@@ -69,6 +69,7 @@ class BirthInfoService {
     'birth_location',
     'birth_chart_cache',
     'birth_chart_cache_v2',
+    'birth_chart_cache_v3',
   ];
 
   static Future<void> save(BirthInfo info) async {

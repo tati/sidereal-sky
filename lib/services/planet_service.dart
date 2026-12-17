@@ -22,7 +22,7 @@ const Map<String, String> planetSymbols = {
 };
 
 class PlanetService {
-  static const _cacheKey = 'daily_planets_v1';
+  static const _cacheKey = 'daily_planets_v2'; // v2: equinox-of-date fix
 
   /// The local calendar day a cache entry belongs to, e.g. "2026-11-30".
   static String dayKey(DateTime localNow) =>
