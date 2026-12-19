@@ -100,7 +100,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ **Contact email** for the privacy policy: tatiana@valkyrie.associates
 - ⬜ Optional: a brand forwarding address (e.g. hello@delphicollective.org) to replace it later
 - ✅ **Real app icon** (Dec 5): your eclipse sun-and-moon design, spike tips sharpened, on the app's purple with a soft glow. All sizes in `AppIcon.appiconset`; master at `docs/icon/AppIcon-1024.png`.
-- ⬜ **Switch Apple Developer membership from Individual to Organization (Valkyrie Agency LLC)** so the App Store shows Valkyrie, not your personal name. Needs a free D-U-N-S number: not found in lookup; **requested Dec 5**, waiting (about 5 business days). When it arrives: Membership → Switch to organization. Same account and app; doesn't block TestFlight. Decide: wait for the switch before the public release, or launch and let the name update after.
+- ⬜ **Switch Apple Developer membership from Individual to Organization (Valkyrie Agency LLC)** so the App Store shows Valkyrie, not your personal name. ✅ **D-U-N-S number found** (Dec 9; it already existed, listed under the old zip code; address update requested at D&B). Next: Membership → Switch to organization, using the name and address exactly as D&B shows them. Same account and app; doesn't block TestFlight. Decide: wait for the switch before the public release, or launch and let the name update after.
 
 ## Later cleanup
 
