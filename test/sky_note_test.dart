@@ -103,6 +103,24 @@ void main() {
       expect(headlines(dec5, sid(253, dec5), quietMoon), contains('16 days until Yule'));
     });
 
+    test('the day before Yule says "Yule is tomorrow", not a rotating note', () {
+      final dec20 = DateTime(2026, 12, 20, 10, 12);
+      final note = SkyNoteService.noteFor(now: dec20, sunSidereal: sid(268.7, dec20), moonSidereal: quietMoon);
+      expect(note.headline, 'Yule is tomorrow');
+      expect(note.text, 'Yule is tomorrow, the winter solstice, the longest night of the year.');
+    });
+
+    test('anything within 3 days beats the daily rotation, closest first', () {
+      final dec18 = DateTime(2026, 12, 18, 12);
+      final note = SkyNoteService.noteFor(now: dec18, sunSidereal: sid(266.6, dec18), moonSidereal: quietMoon);
+      expect(note.headline, '3 days until Yule');
+    });
+
+    test('further-off events still rotate day to day', () {
+      // A week of early December: mostly nothing within 3 days, so the note changes day to day.
+      expect(shownOver(DateTime(2026, 12, 2, 12), sunDec2, quietMoon, 7).length, greaterThan(2));
+    });
+
     test('says Happy Yule on the solstice', () {
       final yule = DateTime(2026, 12, 21, 9);
       final note = SkyNoteService.noteFor(now: yule, sunSidereal: sid(269.6, yule), moonSidereal: quietMoon);

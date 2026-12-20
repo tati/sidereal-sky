@@ -11,7 +11,11 @@ class SkyNote {
   final String headline;
   final String detail;
   final bool appositive;
-  const SkyNote(this.headline, this.detail, {this.appositive = false});
+
+  /// Calendar days until the event, for upcoming notes (null otherwise).
+  final int? daysAway;
+
+  const SkyNote(this.headline, this.detail, {this.appositive = false, this.daysAway});
 
   /// What follows the highlighted headline, punctuation included.
   String get rest {
@@ -103,8 +107,9 @@ DateTime seasonMoment(int year, int season) {
 
 class SkyNoteService {
   /// Picks today's note from the current sky. Something happening today or
-  /// tonight always wins; otherwise the note rotates daily through upcoming
-  /// events so there's something new to read each day.
+  /// tonight always wins; then anything in the next 3 days (closest first,
+  /// e.g. "Yule is tomorrow"); otherwise the note rotates daily through
+  /// upcoming events so there's something new to read each day.
   static SkyNote noteFor({
     required DateTime now,
     required double sunSidereal,
@@ -112,6 +117,9 @@ class SkyNoteService {
   }) {
     final (urgent, upcoming) = candidates(now: now, sunSidereal: sunSidereal, moonSidereal: moonSidereal);
     if (urgent.isNotEmpty) return urgent.first;
+    final soon = upcoming.where((n) => (n.daysAway ?? 99) <= 3).toList()
+      ..sort((a, b) => a.daysAway!.compareTo(b.daysAway!));
+    if (soon.isNotEmpty) return soon.first;
     if (upcoming.isEmpty) {
       return SkyNote('The Sun is in sidereal ${getAstrologySign(sunSidereal)}', 'Where it really is against the stars today.');
     }
@@ -154,7 +162,9 @@ class SkyNoteService {
             ? 'The Moon is opposite the Sun, fully lit from end to end.'
             : 'The Moon sits between Earth and the Sun, dark and starting over.'));
       } else if (days <= 7.5) {
-        upcoming.add(SkyNote('$name in ${_days(days)}', 'It will be in sidereal $sign.'));
+        final away = _calendarDays(today, now.add(Duration(minutes: (days * 1440).round())));
+        upcoming.add(SkyNote(away == 1 ? '$name tomorrow' : '$name in ${_days(away.toDouble())}',
+            'It will be in sidereal $sign.', daysAway: away));
       }
     }
 
@@ -172,8 +182,12 @@ class SkyNoteService {
       urgent.add(SkyNote('The Sun enters sidereal $nextSunSign today',
           'Most horoscopes moved to $nextSunSign around $tropicalDate. The stars say now.'));
     } else {
-      upcoming.add(SkyNote('The Sun enters sidereal $nextSunSign in ${_days(daysToSunIngress.toDouble())}',
-          'Most horoscopes switched to $nextSunSign around $tropicalDate, about 24 days early.'));
+      upcoming.add(SkyNote(
+          daysToSunIngress == 1
+              ? 'The Sun enters sidereal $nextSunSign tomorrow'
+              : 'The Sun enters sidereal $nextSunSign in ${_days(daysToSunIngress.toDouble())}',
+          'Most horoscopes switched to $nextSunSign around $tropicalDate, about 24 days early.',
+          daysAway: daysToSunIngress));
     }
 
     // Solstices and equinoxes, from the Sun's tropical position.
@@ -187,7 +201,8 @@ class SkyNoteService {
       if (days == 0) {
         urgent.add(SkyNote('Happy $name', detail, appositive: true));
       } else if (days <= 45) {
-        upcoming.add(SkyNote('${_days(days.toDouble())} until $name', detail, appositive: true));
+        upcoming.add(SkyNote(days == 1 ? '$name is tomorrow' : '${_days(days.toDouble())} until $name', detail,
+            appositive: true, daysAway: days));
       }
     }
 
@@ -198,7 +213,8 @@ class SkyNoteService {
         final headline = e.name.startsWith(RegExp('[a-z]')) ? '${_capitalize(e.name)} today' : 'Today is ${e.name}';
         urgent.add(SkyNote(headline, e.detail, appositive: true));
       } else if (days > 0 && days <= 60) {
-        upcoming.add(SkyNote('${_days(days.toDouble())} until ${e.name}', e.detail, appositive: true));
+        upcoming.add(SkyNote(days == 1 ? '${_capitalize(e.name)} is tomorrow' : '${_days(days.toDouble())} until ${e.name}',
+            e.detail, appositive: true, daysAway: days));
       }
     }
 
