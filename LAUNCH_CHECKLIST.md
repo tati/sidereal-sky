@@ -100,7 +100,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ **Contact email** for the privacy policy: tatiana@valkyrie.associates
 - ⬜ Optional: a brand forwarding address (e.g. hello@delphicollective.org) to replace it later
 - ✅ **Real app icon** (Dec 5): your eclipse sun-and-moon design, spike tips sharpened, on the app's purple with a soft glow. All sizes in `AppIcon.appiconset`; master at `docs/icon/AppIcon-1024.png`.
-- ⬜ **Switch Apple Developer membership from Individual to Organization (Valkyrie Agency LLC)** so the App Store shows Valkyrie, not your personal name. ✅ **D-U-N-S number found** (Dec 9; it already existed, listed under the old zip code; address update requested at D&B). D&B still shows the old address, so updating it there: **ID verification submitted Dec 19** (passport and selfie). Address correction and industry correction (SIC 8742 consulting, primary; 7372 software, secondary; replacing the wrong insurance code) **submitted Dec 19**, waiting on D&B review. If asked, upload the IRS EIN letter and Articles of Organization. Once the address updates, Membership → Switch to organization with the name and address exactly as D&B shows them. Same account and app; doesn't block TestFlight. Decide: wait for the switch before the public release, or launch and let the name update after.
+- ✅ D-U-N-S number with the updated address in hand (Dec 22)
+- ⬜ **Individual → Organization (Valkyrie Agency LLC) request submitted to Apple Dec 22.** Waiting on Apple's verification (a few days; holidays may slow it). Answer if Apple calls or emails. Then: EU trader status with Valkyrie's details → submit.
 
 ## Later cleanup
 
