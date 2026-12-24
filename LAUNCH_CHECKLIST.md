@@ -89,12 +89,13 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Privacy Policy URL: https://www.delphicollective.org/sidereal-sky (published Dec 1)
 - ✅ Support URL (can be the same site, with a contact email)
 - ✅ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them. (uploaded at 1206 × 2622, the size Apple now asks for (files in docs/screenshots/))
-- ✅ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
+- ⬜ 👩 Version 1.0 page → App Review Information: **uncheck Sign-in required**, contact info, paste review notes, Save. Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
 - ✅ Copyright line (Valkyrie Agency LLC?) (2026 Valkyrie Agency LLC)
 - ⬜ **EU trader status (Digital Services Act)** under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
 - ✅ Age rating: answer Apple's new questions (location sharing: no; dating: no)
 - ✅ Content rights (third-party content: yes, with rights; NASA data is public) and privacy policy URL set (Dec 23)
 - ⬜ Submit for review 🚀
+- ⬜ After launch (optional): App Accessibility labels. Dark Interface and Reduced Motion are honest today; test VoiceOver and Larger Text on a phone before claiming those
 
 ## Decisions / info needed from you (👩)
 
