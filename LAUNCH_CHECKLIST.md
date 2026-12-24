@@ -91,7 +91,8 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them. (uploaded at 1206 × 2622, the size Apple now asks for (files in docs/screenshots/))
 - ✅ Version 1.0 page → App Review Information (saved Dec 23): **uncheck Sign-in required**, contact info, paste review notes, Save. Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
 - ✅ Copyright line (Valkyrie Agency LLC?) (2026 Valkyrie Agency LLC)
-- ⬜ **EU trader status (Digital Services Act)** under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
+- ⬜ 👩 Before trader status: decide which address and phone to show publicly on the EU App Store page (home address vs. virtual mailbox / registered agent; business phone number)
+- ⬜ **EU trader status (Digital Services Act)** (waiting for the organization switch; answer: trader = yes) under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
 - ✅ Age rating: answer Apple's new questions (location sharing: no; dating: no)
 - ✅ Content rights (third-party content: yes, with rights; NASA data is public) and privacy policy URL set (Dec 23)
 - ⬜ Submit for review 🚀
