@@ -65,7 +65,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ Release-readiness check of the code (Dec 4): version 1.0.0 (build 1), export-compliance key set, no permission prompts needed, no in-app purchases, privacy manifests ship with Flutter and the plugins, debug-only reset is disabled in release builds, privacy policy linked in the app
 - ✅ **Build 1.0.0 (1) uploaded to App Store Connect** (Dec 5), with the real icon and shimmering glows
 - ⬜ TestFlight: when processing finishes, add yourself to an Internal Testing group and install via the TestFlight app
-- ⬜ **Upload build 2 before submitting**: includes the Yule countdown fix (exact solstice dates) and the **22′ position fix** (JPL J2000 frame → equinox of date, standard Lahiri ayanamsa). Build number already bumped to `1.0.0+2`; just `git pull`, `flutter build ipa`, and upload.
+- ✅ **Upload build 2 before submitting**: includes the Yule countdown fix (exact solstice dates) and the **22′ position fix** (JPL J2000 frame → equinox of date, standard Lahiri ayanamsa). Build number already bumped to `1.0.0+2`; just `git pull`, `flutter build ipa`, and upload. (build 2 uploaded Dec 23 and attached to version 1.0)
 - ⬜ Live with it for about a week. Things to try:
   - ✅ Normal open: Sun, Moon, and phase load (Dec 3: waning crescent, 28% lit, matches the real sky)
   - ⬜ Airplane mode → offline view → turn Wi-Fi back on → Reload the sky
@@ -81,18 +81,19 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ✅ App record exists: **Sidereal Sky**, SKU `sidereal-sky`, version 1.0 "Prepare for Submission" (name reserved)
 - ✅ Bundle ID confirmed: `org.delphicollective.siderealsky`
 - ✅ No in-app purchases or subscriptions on the record (nothing left from the hackathon)
-- ⬜ Pricing and Availability → **Add Pricing: Free ($0.00)** and **Set Up Availability: all countries except China mainland** (it needs extra security/AI filings, and Apple Maps search is limited there)
-- ⬜ Subtitle, promotional text, description, keywords, category, review notes: **drafted** in [`docs/app-store-listing.md`](docs/app-store-listing.md), ready for you to review and paste
-- ⬜ Category: Lifestyle (most astrology apps) or Reference / Education
-- ⬜ App Privacy questionnaire → **Data Not Collected**
-- ⬜ Age rating questionnaire (should come out 4+)
+- ✅ Pricing and Availability → **Add Pricing: Free ($0.00)** and **Set Up Availability: all countries except China mainland** (it needs extra security/AI filings, and Apple Maps search is limited there)
+- ✅ Subtitle, promotional text, description, keywords, category, review notes: **drafted** in [`docs/app-store-listing.md`](docs/app-store-listing.md), ready for you to review and paste
+- ✅ Category: Lifestyle (most astrology apps) or Reference / Education (Lifestyle + Education)
+- ✅ App Privacy questionnaire → **Data Not Collected**
+- ✅ Age rating questionnaire (should come out 4+) (4+)
 - ✅ Privacy Policy URL: https://www.delphicollective.org/sidereal-sky (published Dec 1)
-- ⬜ Support URL (can be the same site, with a contact email)
-- ⬜ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them.
-- ⬜ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
-- ⬜ Copyright line (Valkyrie Agency LLC?)
+- ✅ Support URL (can be the same site, with a contact email)
+- ✅ Screenshots: 6.9" iPhone (1320 × 2868). Z can help stage them. (uploaded at 1206 × 2622, the size Apple now asks for (files in docs/screenshots/))
+- ✅ Review notes, e.g.: "No account or login. Planetary positions are fetched live from NASA JPL Horizons (ssd.jpl.nasa.gov). If the network is unavailable the app shows an offline explainer with a retry button."
+- ✅ Copyright line (Valkyrie Agency LLC?) (2026 Valkyrie Agency LLC)
 - ⬜ **EU trader status (Digital Services Act)** under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
-- ⬜ Age rating: answer Apple's new questions (location sharing: no; dating: no)
+- ✅ Age rating: answer Apple's new questions (location sharing: no; dating: no)
+- ✅ Content rights (third-party content: yes, with rights; NASA data is public) and privacy policy URL set (Dec 23)
 - ⬜ Submit for review 🚀
 
 ## Decisions / info needed from you (👩)
