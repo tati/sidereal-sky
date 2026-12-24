@@ -37,6 +37,10 @@ const double _sunPerDay = 0.9856;
 const double _moonPerDay = 13.176;
 const double _moonVsSunPerDay = _moonPerDay - _sunPerDay; // 12.19
 
+/// Degrees either side of opposition that the app labels "Full Moon"
+/// (matches moonPhaseName).
+const double _fullWindow = 12.2;
+
 /// Notable dates that can't be derived from today's Sun and Moon.
 class _FixedEvent {
   final DateTime date;
@@ -141,6 +145,32 @@ class SkyNoteService {
     final urgent = <SkyNote>[];
     final upcoming = <SkyNote>[];
 
+    // Full and New Moon, by the calendar day of the exact moment in the
+    // viewer's time zone. The offset is signed (about ±14.8 days), so a Full
+    // Moon that peaked a few hours ago still counts as tonight's.
+    final elongation = (moonSidereal - sunSidereal + 360) % 360;
+    final lunar = <SkyNote>[];
+    for (final (target, name) in [(180.0, 'Full Moon'), (0.0, 'New Moon')]) {
+      final offset = ((target - elongation + 540) % 360) - 180; // degrees, -180..180
+      final days = offset / _moonVsSunPerDay;
+      final moment = now.add(Duration(minutes: (days * 1440).round()));
+      final sign = getAstrologySign((moonSidereal + days * _moonPerDay + 360) % 360);
+      final away = _calendarDays(today, moment);
+      if (away == 0) {
+        lunar.add(SkyNote('$name tonight in $sign', name == 'Full Moon'
+            ? 'The Moon is opposite the Sun, fully lit from end to end.'
+            : 'The Moon sits between Earth and the Sun, dark and starting over.'));
+      } else if (away == -1 && name == 'Full Moon' && offset.abs() <= _fullWindow) {
+        // Peaked yesterday but still reads as a Full Moon in the app.
+        lunar.add(SkyNote('The Moon is still full tonight',
+            'It was exactly full yesterday in sidereal $sign, opposite the Sun.'));
+      } else if (away >= 1 && days <= 7.5) {
+        upcoming.add(SkyNote(away == 1 ? '$name tomorrow' : '$name in ${_days(away.toDouble())}',
+            'It will be in sidereal $sign.', daysAway: away));
+      }
+    }
+    urgent.addAll(lunar);
+
     // Moon changing sign in the next ~18 hours.
     final moonDeg = moonSidereal % 30;
     final hoursToMoonIngress = (30 - moonDeg) / _moonPerDay * 24;
@@ -150,22 +180,6 @@ class SkyNoteService {
         'The Moon moves into $nextSign ${_partOfDay(now, now.add(Duration(minutes: (hoursToMoonIngress * 60).round())))}',
         'It spends about two and a half days in each sidereal sign.',
       ));
-    }
-
-    // Next Full and New Moon.
-    final elongation = (moonSidereal - sunSidereal + 360) % 360;
-    for (final (target, name) in [(180.0, 'Full Moon'), (0.0, 'New Moon')]) {
-      final days = ((target - elongation + 360) % 360) / _moonVsSunPerDay;
-      final sign = getAstrologySign((moonSidereal + days * _moonPerDay) % 360);
-      if (days < 1) {
-        urgent.add(SkyNote('$name tonight in $sign', name == 'Full Moon'
-            ? 'The Moon is opposite the Sun, fully lit from end to end.'
-            : 'The Moon sits between Earth and the Sun, dark and starting over.'));
-      } else if (days <= 7.5) {
-        final away = _calendarDays(today, now.add(Duration(minutes: (days * 1440).round())));
-        upcoming.add(SkyNote(away == 1 ? '$name tomorrow' : '$name in ${_days(away.toDouble())}',
-            'It will be in sidereal $sign.', daysAway: away));
-      }
     }
 
     // Sun entering the next sidereal sign. The Sun's speed varies by about
@@ -199,7 +213,7 @@ class SkyNoteService {
       }
       final days = DateTime(moment.year, moment.month, moment.day).difference(today).inDays;
       if (days == 0) {
-        urgent.add(SkyNote('Happy $name', detail, appositive: true));
+        urgent.insert(0, SkyNote('Happy $name', detail, appositive: true));
       } else if (days <= 45) {
         upcoming.add(SkyNote(days == 1 ? '$name is tomorrow' : '${_days(days.toDouble())} until $name', detail,
             appositive: true, daysAway: days));
@@ -211,7 +225,7 @@ class SkyNoteService {
       final days = e.date.difference(today).inDays;
       if (days == 0) {
         final headline = e.name.startsWith(RegExp('[a-z]')) ? '${_capitalize(e.name)} today' : 'Today is ${e.name}';
-        urgent.add(SkyNote(headline, e.detail, appositive: true));
+        urgent.insert(0, SkyNote(headline, e.detail, appositive: true));
       } else if (days > 0 && days <= 60) {
         upcoming.add(SkyNote(days == 1 ? '${_capitalize(e.name)} is tomorrow' : '${_days(days.toDouble())} until ${e.name}',
             e.detail, appositive: true, daysAway: days));

@@ -95,6 +95,7 @@ Legend: ✅ done · ⬜ to do · 👩 You (needs your Mac, accounts, or a decisi
 - ⬜ **EU trader status (Digital Services Act)** (waiting for the organization switch; answer: trader = yes) under Business → Agreements / account settings. Required to be listed in the EU (you're in Spain). A "trader" (selling or running a business) must show contact details publicly on the App Store, so do this **after** the switch to Valkyrie Agency LLC so the business details show, not your personal ones.
 - ✅ Age rating: answer Apple's new questions (location sharing: no; dating: no)
 - ✅ Content rights (third-party content: yes, with rights; NASA data is public) and privacy policy URL set (Dec 23)
+- ⬜ 👩 **Upload build 3** (Full Moon fix: the note said "45 days until an eclipse" on the night of the Full Moon) and swap it in on the 1.0 page: Build → remove 2 → Add Build → 3 → Save
 - ⬜ Submit for review 🚀
 - ⬜ After launch (optional): App Accessibility labels. Dark Interface and Reduced Motion are honest today; test VoiceOver and Larger Text on a phone before claiming those
 

@@ -98,6 +98,42 @@ void main() {
       expect(note.headline, startsWith('Full Moon tonight in'));
     });
 
+    // The Moon gains about 12.19° a day on the Sun: elongation for a Full
+    // Moon [hours] away (negative = already past).
+    double fullIn(double hours, double sun) => (sun + 180 - hours / 24 * 12.19 + 360) % 360;
+
+    test('a Full Moon that peaked earlier this evening still says tonight', () {
+      // Reported on Dec 23, 2026 at 11:40 PM: exact at 7:28 PM, the note
+      // showed the eclipse countdown instead.
+      final late = DateTime(2026, 12, 23, 23, 40);
+      final sun = sid(271.9, late);
+      final note = SkyNoteService.noteFor(now: late, sunSidereal: sun, moonSidereal: fullIn(-4.2, sun));
+      expect(note.headline, startsWith('Full Moon tonight in'));
+    });
+
+    test('the Full Moon beats the Moon changing sign', () {
+      final late = DateTime(2026, 12, 23, 23, 40);
+      final sun = 29.7 + 240; // Moon (sun + 180) half a degree before a sign edge
+      final note = SkyNoteService.noteFor(now: late, sunSidereal: sun, moonSidereal: fullIn(-1, sun));
+      expect(note.headline, startsWith('Full Moon tonight in'));
+    });
+
+    test('the day after, while it still looks full, says so', () {
+      final next = DateTime(2026, 12, 24, 15);
+      final sun = sid(272.6, next);
+      final note = SkyNoteService.noteFor(now: next, sunSidereal: sun, moonSidereal: fullIn(-20, sun));
+      expect(note.headline, 'The Moon is still full tonight');
+      expect(note.detail, contains('exactly full yesterday'));
+    });
+
+    test('a Full Moon tomorrow morning is "tomorrow", not "tonight"', () {
+      final evening = DateTime(2026, 12, 22, 20);
+      final sun = sid(270.9, evening);
+      final (urgent, upcoming) = SkyNoteService.candidates(now: evening, sunSidereal: sun, moonSidereal: fullIn(14, sun));
+      expect(urgent.map((n) => n.headline), isNot(contains(startsWith('Full Moon tonight'))));
+      expect(upcoming.map((n) => n.headline), contains('Full Moon tomorrow'));
+    });
+
     test('counts Yule by calendar day: 16 days from Dec 5', () {
       final dec5 = DateTime(2026, 12, 5, 13);
       expect(headlines(dec5, sid(253, dec5), quietMoon), contains('16 days until Yule'));
